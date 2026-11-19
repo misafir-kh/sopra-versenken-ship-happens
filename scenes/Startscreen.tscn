@@ -1,0 +1,65 @@
+[gd_scene format=3 uid="uid://p3pc6sawqu1s"]
+
+[ext_resource type="Texture2D" uid="uid://bvurexilkbuiq" path="res://assets/textures/background_menu.jpg" id="1_ewloe"]
+[ext_resource type="FontFile" uid="uid://py3nvfrgvqsw" path="res://assets/fonts/Freckle_Face/FreckleFace-Regular.ttf" id="2_ewloe"]
+[ext_resource type="Script" uid="uid://dripomx316hdg" path="res://scripts/SceneChanger.gd" id="3_lfjiv"]
+[ext_resource type="Script" uid="uid://dbsu0qalesuun" path="res://scripts/button_exit.gd" id="4_ewloe"]
+
+[node name="Node2D" type="Node2D" unique_id=1420462544]
+
+[node name="TextureRect" type="TextureRect" parent="." unique_id=1041543940]
+offset_right = 1920.0
+offset_bottom = 1080.0
+size_flags_horizontal = 0
+texture = ExtResource("1_ewloe")
+
+[node name="ButtonGameScreen" type="Button" parent="TextureRect" unique_id=681676488]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -469.5
+offset_top = 30.0
+offset_right = 469.5
+offset_bottom = 190.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_fonts/font = ExtResource("2_ewloe")
+theme_override_font_sizes/font_size = 120
+text = "Zum Game Screen"
+script = ExtResource("3_lfjiv")
+target_scene = "uid://0dh45cdt0tfe"
+
+[node name="ButtonExit" type="Button" parent="TextureRect" unique_id=1039844236]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -222.5
+offset_top = 230.0
+offset_right = 222.5
+offset_bottom = 390.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_fonts/font = ExtResource("2_ewloe")
+theme_override_font_sizes/font_size = 120
+text = "Beenden"
+script = ExtResource("4_ewloe")
+
+[node name="Label" type="Label" parent="TextureRect" unique_id=674748839]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -534.5
+offset_top = 320.0
+offset_right = 534.5
+offset_bottom = 505.0
+grow_horizontal = 2
+theme_override_fonts/font = ExtResource("2_ewloe")
+theme_override_font_sizes/font_size = 150
+text = "Sopra Versenken"
