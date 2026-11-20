@@ -21,11 +21,16 @@ offset_right = 397.0
 offset_bottom = 126.0
 theme_override_fonts/font = ExtResource("2_mbsww")
 theme_override_font_sizes/font_size = 40
-text = "Zum Start Screen"
+text = "Return to Start Screen"
 script = ExtResource("3_mbsww")
 target_scene = "uid://p3pc6sawqu1s"
 
 [node name="Sprite2D" type="Sprite2D" parent="TextureRect" unique_id=416940982]
 position = Vector2(969, 570.75)
 scale = Vector2(1.5588236, 1.5347826)
+texture = ExtResource("4_6bqx1")
+
+[node name="Sprite2D2" type="Sprite2D" parent="TextureRect" unique_id=957383546]
+position = Vector2(533, 580.00006)
+scale = Vector2(3.470588, 2.506522)
 texture = ExtResource("4_6bqx1")
