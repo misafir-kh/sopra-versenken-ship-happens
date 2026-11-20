@@ -28,7 +28,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_fonts/font = ExtResource("2_ewloe")
 theme_override_font_sizes/font_size = 120
-text = "Zum Game Screen"
+text = "New Game"
 script = ExtResource("3_lfjiv")
 target_scene = "uid://0dh45cdt0tfe"
 
@@ -47,7 +47,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_fonts/font = ExtResource("2_ewloe")
 theme_override_font_sizes/font_size = 120
-text = "Beenden"
+text = "Exit"
 script = ExtResource("4_ewloe")
 
 [node name="Label" type="Label" parent="TextureRect" unique_id=674748839]
