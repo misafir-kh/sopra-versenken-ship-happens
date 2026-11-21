@@ -1,0 +1,36 @@
+[gd_scene format=3 uid="uid://0dh45cdt0tfe"]
+
+[ext_resource type="Texture2D" uid="uid://clboqv1l4t8yc" path="res://assets/textures/background_game.png" id="1_x6pp6"]
+[ext_resource type="FontFile" uid="uid://py3nvfrgvqsw" path="res://assets/fonts/Freckle_Face/FreckleFace-Regular.ttf" id="2_mbsww"]
+[ext_resource type="Script" uid="uid://dripomx316hdg" path="res://scripts/SceneChanger.gd" id="3_mbsww"]
+[ext_resource type="Texture2D" uid="uid://pc3cerbaxf3t" path="res://assets/textures/ship.png" id="4_6bqx1"]
+
+[node name="Node2D" type="Node2D" unique_id=1393648572]
+
+[node name="TextureRect" type="TextureRect" parent="." unique_id=796448300]
+offset_right = 1920.0
+offset_bottom = 1080.0
+size_flags_horizontal = 0
+texture = ExtResource("1_x6pp6")
+
+[node name="ButtonGameScreen" type="Button" parent="TextureRect" unique_id=593069306]
+layout_mode = 1
+offset_left = 32.0
+offset_top = 32.0
+offset_right = 397.0
+offset_bottom = 126.0
+theme_override_fonts/font = ExtResource("2_mbsww")
+theme_override_font_sizes/font_size = 40
+text = "Return to Start Screen"
+script = ExtResource("3_mbsww")
+target_scene = "uid://p3pc6sawqu1s"
+
+[node name="Sprite2D" type="Sprite2D" parent="TextureRect" unique_id=416940982]
+position = Vector2(969, 570.75)
+scale = Vector2(1.5588236, 1.5347826)
+texture = ExtResource("4_6bqx1")
+
+[node name="Sprite2D2" type="Sprite2D" parent="TextureRect" unique_id=957383546]
+position = Vector2(533, 580.00006)
+scale = Vector2(3.470588, 2.506522)
+texture = ExtResource("4_6bqx1")
