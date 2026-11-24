@@ -1,0 +1,30 @@
+{
+  "server": {
+    "url": "wss://exia.informatik.uni-ulm.de/lightning/ws"
+  },
+  "board": {
+    "x": 10,
+    "y": 5
+  },
+  "ships": [
+    {
+      "type": "Ruderboot",
+      "length": 1,
+      "amount": 1
+    },
+    {
+      "type": "Fregatte",
+      "length": 2,
+      "amount": 1
+    },
+    {
+      "type": "Kreuzer",
+      "length": 3,
+      "amount": 1
+    }
+  ],
+  "lightningEvent": {
+    "enabled": true,
+    "startRound": 4
+  }
+}
