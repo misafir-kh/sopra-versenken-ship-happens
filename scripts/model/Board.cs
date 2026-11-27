@@ -48,6 +48,38 @@ public class Board
         return side == BoardSide.Player ? PlayerHalf : OpponentHalf;
     }
 
+    /// <summary>
+    /// Returns the tile at the specified half-local coordinates on the given board side.
+    /// </summary>
+    /// <param name="side">The board side containing the tile.</param>
+    /// <param name="x">The zero-based column index.</param>
+    /// <param name="y">The zero-based row index within the board half.</param>
+    /// <returns>The requested <see cref="Tile"/>.</returns>
+    public Tile GetTile(BoardSide side, int x, int y)
+    {
+        return GetHalf(side).GetTile(x, y);
+    }
+
+    /// <summary>
+    /// Returns the tile at global board coordinates (<c>0..x-1</c>, <c>0..2y-1</c>),
+    /// where the upper half (<c>y &lt; HalfHeight</c>) belongs to the opponent and the lower half to the player.
+    /// </summary>
+    /// <param name="globalX">The zero-based global column index.</param>
+    /// <param name="globalY">The zero-based global row index across both halves.</param>
+    /// <returns>The requested <see cref="Tile"/>.</returns>
+    public Tile GetTile(int globalX, int globalY)
+    {
+        if (globalX < 0 || globalX >= TotalWidth || globalY < 0 || globalY >= TotalHeight)
+        {
+            throw new ArgumentOutOfRangeException($"Global coordinates ({globalX}, {globalY}) are outside the {TotalWidth}x{TotalHeight} board.");
+        }
+
+        // Map upper rows to the opponent's half and lower rows to the player's half
+        return globalY < HalfHeight
+            ? OpponentHalf.GetTile(globalX, globalY)
+            : PlayerHalf.GetTile(globalX, globalY - HalfHeight);
+    }
+
     private static int ValidateAndGetWidth(GameConfig config)
     {
         ArgumentNullException.ThrowIfNull(config);
