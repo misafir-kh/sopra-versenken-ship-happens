@@ -7,13 +7,15 @@ namespace SopraVersenken.Model;
 /// </summary>
 public class BoardHalf
 {
+    private readonly Tile[,] _tiles;
+
     public BoardSide Side { get; }
     public int Width { get; }
     public int Height { get; }
     public int TotalTiles => Width * Height;
 
     /// <summary>
-    /// Initializes a new board half with the given owner side and dimensions.
+    /// Initializes a new board half and populates its <c>x * y</c> tile grid.
     /// </summary>
     /// <param name="side">The owner side of this board half.</param>
     /// <param name="width">The horizontal width (<c>x</c>) in tiles.</param>
@@ -34,6 +36,15 @@ public class BoardHalf
         Side = side;
         Width = width;
         Height = height;
+        _tiles = new Tile[width, height];
+
+        for (int x = 0; x < width; x++)
+        {
+            for (int y = 0; y < height; y++)
+            {
+                _tiles[x, y] = new Tile(side, x, y);
+            }
+        }
     }
 
     /// <summary>
@@ -45,5 +56,40 @@ public class BoardHalf
     public bool IsWithinBounds(int x, int y)
     {
         return x >= 0 && x < Width && y >= 0 && y < Height;
+    }
+
+    /// <summary>
+    /// Returns the tile at the specified zero-based coordinates within this board half.
+    /// </summary>
+    /// <param name="x">The zero-based column index.</param>
+    /// <param name="y">The zero-based row index.</param>
+    /// <returns>The <see cref="Tile"/> at (<paramref name="x"/>, <paramref name="y"/>).</returns>
+    public Tile GetTile(int x, int y)
+    {
+        if (!IsWithinBounds(x, y))
+        {
+            throw new ArgumentOutOfRangeException($"Coordinates ({x}, {y}) are outside the {Width}x{Height} board half.");
+        }
+
+        return _tiles[x, y];
+    }
+
+    /// <summary>
+    /// Attempts to retrieve the tile at the specified coordinates without throwing an exception.
+    /// </summary>
+    /// <param name="x">The zero-based column index.</param>
+    /// <param name="y">The zero-based row index.</param>
+    /// <param name="tile">The retrieved tile if within bounds; otherwise null.</param>
+    /// <returns>True if the coordinates are within bounds; otherwise false.</returns>
+    public bool TryGetTile(int x, int y, out Tile? tile)
+    {
+        if (!IsWithinBounds(x, y))
+        {
+            tile = null;
+            return false;
+        }
+
+        tile = _tiles[x, y];
+        return true;
     }
 }
