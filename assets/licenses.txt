@@ -9,3 +9,7 @@ Cartoon Wood Background Vectors by Vecteezy
 2D assets by Kenney:
 	Link: https://kenney.nl/assets/pirate-pack
 	License: Creatice Commons CC0: https://creativecommons.org/publicdomain/zero/1.0/
+
+Pirate Pack by Kenney (https://kenney.nl/assets/pirate-pack)
+License: CC0 1.0 Universal (Public Domain)
+Used files in assets/textures/{ships,effects,tiles}/
