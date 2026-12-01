@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Godot;
 using SopraVersenken.Config;
 using SopraVersenken.Model;
@@ -7,8 +8,9 @@ namespace SopraVersenken.UI;
 
 /// <summary>
 /// Controls the main game screen, dynamically rendering both equal board halves
-/// with interactive tile cells, clear grid borders, and opponent fog.
+/// with interactive tile cells, clear grid borders, opponent fog, and live match status HUD.
 /// </summary>
+[Tool]
 public partial class Gamescreen : Node
 {
 	private const string WaterTexturePath = "res://assets/textures/tiles/water.png";
@@ -21,6 +23,7 @@ public partial class Gamescreen : Node
 	private GridContainer? _playerGrid;
 	private Texture2D? _waterTexture;
 	private Board? _board;
+	private GameStatusHud? _statusHud;
 
 	private Control[,]? _opponentCells;
 	private Control[,]? _playerCells;
@@ -36,7 +39,13 @@ public partial class Gamescreen : Node
 	public Board? CurrentBoard => _board;
 
 	/// <summary>
-	/// Initializes grid references, loads the game configuration, and renders both board halves.
+	/// Gets the HUD component displaying current phase, round, active turn, and sunk ship counts.
+	/// </summary>
+	public GameStatusHud? StatusHud => _statusHud;
+
+	/// <summary>
+	/// Initializes grid references, loads the game configuration, renders both board halves,
+	/// and connects the scene's status HUD.
 	/// </summary>
 	public override void _Ready()
 	{
@@ -44,13 +53,24 @@ public partial class Gamescreen : Node
 		_playerGrid = FindChild("PlayerGrid", recursive: true, owned: false) as GridContainer;
 		_waterTexture = GD.Load<Texture2D>(WaterTexturePath);
 
-		RemoveLegacyHelperLabels();
-
 		ConfigManager configManager = new();
 		GameConfig config = configManager.GetConfig();
 		_board = new Board(config);
 
 		DisplayBoard();
+
+		if (Engine.IsEditorHint())
+		{
+			return;
+		}
+
+		int totalShipsPerFleet = config.Ships.Sum(ship => ship.Amount);
+		_statusHud = GetNodeOrNull<GameStatusHud>("GameStatusHud");
+		if (_statusHud != null)
+		{
+			_statusHud.UpdateSunkShips(0, 0, totalShipsPerFleet);
+			_statusHud.SetPlacementPhase();
+		}
 	}
 
 	/// <summary>
@@ -90,6 +110,63 @@ public partial class Gamescreen : Node
 	}
 
 	/// <summary>
+	/// Sets the HUD to display the ship placement phase.
+	/// </summary>
+	public void SetPlacementPhase()
+	{
+		_statusHud?.SetPlacementPhase();
+	}
+
+	/// <summary>
+	/// Sets the HUD to display the attack phase along with the current round and active participant.
+	/// </summary>
+	/// <param name="roundNumber">The current 1-based round number.</param>
+	/// <param name="activeTurn">The participant currently taking their turn.</param>
+	public void SetAttackPhase(int roundNumber, BoardSide activeTurn)
+	{
+		_statusHud?.SetAttackPhase(roundNumber, activeTurn);
+	}
+
+	/// <summary>
+	/// Updates the displayed round counter during the attack phase.
+	/// </summary>
+	/// <param name="roundNumber">The current 1-based round number.</param>
+	public void UpdateRound(int roundNumber)
+	{
+		_statusHud?.UpdateRound(roundNumber);
+	}
+
+	/// <summary>
+	/// Updates which participant is currently displayed as taking their turn.
+	/// </summary>
+	/// <param name="activeTurn">The active participant.</param>
+	public void UpdateActiveTurn(BoardSide activeTurn)
+	{
+		_statusHud?.UpdateActiveTurn(activeTurn);
+	}
+
+	/// <summary>
+	/// Updates the sunk ship score counters for both the player and the AI.
+	/// </summary>
+	/// <param name="playerSunkEnemyShips">Number of AI ships sunk by the player.</param>
+	/// <param name="aiSunkPlayerShips">Number of player ships sunk by the AI.</param>
+	/// <param name="totalShipsPerFleet">Optional total ship count per fleet.</param>
+	public void UpdateSunkShips(int playerSunkEnemyShips, int aiSunkPlayerShips, int? totalShipsPerFleet = null)
+	{
+		_statusHud?.UpdateSunkShips(playerSunkEnemyShips, aiSunkPlayerShips, totalShipsPerFleet);
+	}
+
+	/// <summary>
+	/// Updates the sunk ship score counters directly from the current player and AI fleets.
+	/// </summary>
+	/// <param name="playerFleet">The player's fleet.</param>
+	/// <param name="opponentFleet">The AI opponent's fleet.</param>
+	public void UpdateSunkShips(Fleet playerFleet, Fleet opponentFleet)
+	{
+		_statusHud?.UpdateFromFleets(playerFleet, opponentFleet);
+	}
+
+	/// <summary>
 	/// Returns the UI container node for a specific tile coordinate so later features can update its visual state.
 	/// </summary>
 	/// <param name="side">The board half (<see cref="BoardSide.Player"/> or <see cref="BoardSide.Opponent"/>).</param>
@@ -105,16 +182,6 @@ public partial class Gamescreen : Node
 		}
 
 		return cells[x, y];
-	}
-
-	private void RemoveLegacyHelperLabels()
-	{
-		string[] legacyNames = ["BoardInfoLabel", "OpponentLabel", "PlayerLabel"];
-		foreach (string nodeName in legacyNames)
-		{
-			Node? existing = GetNodeOrNull<Node>(nodeName);
-			existing?.QueueFree();
-		}
 	}
 
 	private static int CalculateSquareTileSize(int columns, int totalRows)
@@ -162,7 +229,6 @@ public partial class Gamescreen : Node
 			MouseFilter = Control.MouseFilterEnum.Stop
 		};
 
-		// Forward left-clicks with exact board coordinates for upcoming placement and attack phases
 		cell.GuiInput += (@event) =>
 		{
 			if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })

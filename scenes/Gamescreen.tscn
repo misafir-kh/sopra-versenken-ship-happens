@@ -2,11 +2,15 @@
 
 [ext_resource type="Script" uid="uid://b7up1kvrju6mk" path="res://scripts/ui/Gamescreen.cs" id="1_mimqk"]
 [ext_resource type="Texture2D" uid="uid://clboqv1l4t8yc" path="res://assets/textures/background_game.png" id="1_x6pp6"]
+[ext_resource type="Texture2D" uid="uid://blwdeb1byr6lx" path="res://assets/textures/tiles/water.png" id="2_k88dh"]
 [ext_resource type="FontFile" uid="uid://py3nvfrgvqsw" path="res://assets/fonts/Freckle_Face/FreckleFace-Regular.ttf" id="2_mbsww"]
 [ext_resource type="Script" uid="uid://dripomx316hdg" path="res://scripts/SceneChanger.gd" id="3_mbsww"]
 [ext_resource type="Script" uid="uid://ui8tlcd0jhgb" path="res://scripts/ui/HelpButton.cs" id="5_help"]
+[ext_resource type="Script" uid="uid://xb7cjxcfusw2" path="res://scripts/ui/GameStatusHud.cs" id="7_ph4e5"]
 
-[node name="Gamescreen" type="Control" unique_id=1366338808]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_k88dh"]
+
+[node name="Gamescreen" type="Control" unique_id=1366338808 node_paths=PackedStringArray("_opponentGrid", "_playerGrid")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -14,6 +18,9 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_mimqk")
+_opponentGrid = NodePath("TextureRect/OpponentGrid")
+_playerGrid = NodePath("TextureRect/PlayerGrid")
+_waterTexture = ExtResource("2_k88dh")
 
 [node name="TextureRect" type="TextureRect" parent="." unique_id=796448300]
 layout_mode = 0
@@ -47,10 +54,70 @@ script = ExtResource("5_help")
 
 [node name="OpponentGrid" type="GridContainer" parent="TextureRect" unique_id=1589576170]
 layout_mode = 0
-offset_right = 40.0
-offset_bottom = 40.0
+offset_left = 541.5
+offset_top = 120.0
+offset_right = 581.5
+offset_bottom = 160.0
+theme_override_constants/h_separation = 3
+theme_override_constants/v_separation = 3
+columns = 10
 
 [node name="PlayerGrid" type="GridContainer" parent="TextureRect" unique_id=289446218]
 layout_mode = 0
-offset_right = 40.0
-offset_bottom = 40.0
+offset_left = 541.5
+offset_top = 563.0
+offset_right = 581.5
+offset_bottom = 603.0
+theme_override_constants/h_separation = 3
+theme_override_constants/v_separation = 3
+columns = 10
+
+[node name="GameStatusHud" type="PanelContainer" parent="." unique_id=400265559]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 208.0
+offset_right = 373.0
+offset_bottom = 763.0
+theme_override_styles/panel = SubResource("StyleBoxEmpty_k88dh")
+script = ExtResource("7_ph4e5")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_k88dh")
+
+[node name="StatusList" type="VBoxContainer" parent="GameStatusHud" unique_id=1993058162]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TitleLabel" type="Label" parent="GameStatusHud/StatusList" unique_id=776297083]
+layout_mode = 2
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("2_mbsww")
+theme_override_font_sizes/font_size = 25
+
+[node name="PhaseLabel" type="Label" parent="GameStatusHud/StatusList" unique_id=1701951250]
+layout_mode = 2
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("2_mbsww")
+theme_override_font_sizes/font_size = 25
+
+[node name="RoundLabel" type="Label" parent="GameStatusHud/StatusList" unique_id=1367864348]
+layout_mode = 2
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("2_mbsww")
+theme_override_font_sizes/font_size = 25
+
+[node name="TurnLabel" type="Label" parent="GameStatusHud/StatusList" unique_id=1425930197]
+layout_mode = 2
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("2_mbsww")
+theme_override_font_sizes/font_size = 25
+
+[node name="PlayerSunkLabel" type="Label" parent="GameStatusHud/StatusList" unique_id=1687254850]
+layout_mode = 2
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("2_mbsww")
+theme_override_font_sizes/font_size = 25
+
+[node name="AiSunkLabel" type="Label" parent="GameStatusHud/StatusList" unique_id=989491234]
+layout_mode = 2
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("2_mbsww")
+theme_override_font_sizes/font_size = 25
