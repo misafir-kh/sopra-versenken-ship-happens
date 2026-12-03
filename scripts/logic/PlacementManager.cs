@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using SopraVersenken.Model;
 
 namespace SopraVersenken.Logic;
@@ -8,6 +10,7 @@ namespace SopraVersenken.Logic;
 /// </summary>
 public class PlacementManager
 {
+    private const int MaxRandomPlacementAttempts = 100;
     public BoardHalf Half { get; }
     public Fleet Fleet { get; }
     public bool IsConfirmed { get; private set; }
@@ -80,6 +83,47 @@ public class PlacementManager
     }
 
     /// <summary>
+    /// Automatically places all ships of the managed fleet onto random valid positions on the board half.
+    /// </summary>
+    /// <param name="random">Optional random generator for deterministic testing.</param>
+    public void PlaceFleetRandomly(Random? random = null)
+    {
+        if (IsConfirmed)
+        {
+            throw new InvalidOperationException("Cannot randomize placements after placement has been confirmed.");
+        }
+
+        Random rng = random ?? Random.Shared;
+
+        // Place larger ships first to minimize dead-end board configurations
+        List<Ship> orderedShips = Fleet.Ships
+            .OrderByDescending(ship => ship.Type.TileCount)
+            .ToList();
+
+        for (int attempt = 0; attempt < MaxRandomPlacementAttempts; attempt++)
+        {
+            ResetPlacements();
+            bool allPlaced = true;
+
+            foreach (Ship ship in orderedShips)
+            {
+                if (!TryPlaceSingleShipRandomly(ship, rng))
+                {
+                    allPlaced = false;
+                    break;
+                }
+            }
+
+            if (allPlaced && CheckAllShipsPlaced())
+            {
+                return;
+            }
+        }
+
+        throw new InvalidOperationException($"Failed to find a valid random fleet placement after {MaxRandomPlacementAttempts} attempts.");
+    }
+
+    /// <summary>
     /// Checks whether every ship in the fleet has been validly placed.
     /// </summary>
     public bool CheckAllShipsPlaced()
@@ -116,6 +160,39 @@ public class PlacementManager
         }
     }
 
+    private bool TryPlaceSingleShipRandomly(Ship ship, Random rng)
+    {
+        List<(int X, int Y, Orientation Orientation)> candidates = new(Half.Width * Half.Height * 2);
+
+        for (int x = 0; x < Half.Width; x++)
+        {
+            for (int y = 0; y < Half.Height; y++)
+            {
+                candidates.Add((x, y, Orientation.Horizontal));
+                if (!ship.Type.IsQuadrant)
+                {
+                    candidates.Add((x, y, Orientation.Vertical));
+                }
+            }
+        }
+
+        // Fisher-Yates shuffle for unbiased random selection
+        for (int i = candidates.Count - 1; i > 0; i--)
+        {
+            int j = rng.Next(i + 1);
+            (candidates[i], candidates[j]) = (candidates[j], candidates[i]);
+        }
+
+        foreach ((int x, int y, Orientation orientation) in candidates)
+        {
+            if (PlaceShip(ship, x, y, orientation))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
     private void EnsureOwnedAndEditable(Ship ship)
     {
         ArgumentNullException.ThrowIfNull(ship);
