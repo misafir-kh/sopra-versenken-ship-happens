@@ -32,13 +32,23 @@ texture = ExtResource("1_x6pp6")
 layout_mode = 1
 offset_left = 32.0
 offset_top = 32.0
-offset_right = 397.0
+offset_right = 232.0
 offset_bottom = 126.0
 theme_override_fonts/font = ExtResource("2_mbsww")
 theme_override_font_sizes/font_size = 40
-text = "Return to Start Screen"
+text = "Quit"
 script = ExtResource("3_mbsww")
 target_scene = "uid://p3pc6sawqu1s"
+
+[node name="ButtonSave" type="Button" parent="TextureRect"]
+layout_mode = 1
+offset_left = 1430.0
+offset_top = 32.0
+offset_right = 1668.0
+offset_bottom = 126.0
+theme_override_fonts/font = ExtResource("2_mbsww")
+theme_override_font_sizes/font_size = 40
+text = "Save"
 
 [node name="ButtonHelp" type="Button" parent="TextureRect" unique_id=1057356820]
 layout_mode = 1
