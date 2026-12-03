@@ -2,15 +2,17 @@
 
 [ext_resource type="Script" uid="uid://b7up1kvrju6mk" path="res://scripts/ui/Gamescreen.cs" id="1_mimqk"]
 [ext_resource type="Texture2D" uid="uid://clboqv1l4t8yc" path="res://assets/textures/background_game.png" id="1_x6pp6"]
-[ext_resource type="Texture2D" uid="uid://blwdeb1byr6lx" path="res://assets/textures/tiles/water.png" id="2_k88dh"]
 [ext_resource type="FontFile" uid="uid://py3nvfrgvqsw" path="res://assets/fonts/Freckle_Face/FreckleFace-Regular.ttf" id="2_mbsww"]
 [ext_resource type="Script" uid="uid://dripomx316hdg" path="res://scripts/SceneChanger.gd" id="3_mbsww"]
 [ext_resource type="Script" uid="uid://ui8tlcd0jhgb" path="res://scripts/ui/HelpButton.cs" id="5_help"]
+[ext_resource type="Script" uid="uid://vj1guu8lv630" path="res://scripts/ui/FleetOverview.cs" id="7_k88dh"]
 [ext_resource type="Script" uid="uid://xb7cjxcfusw2" path="res://scripts/ui/GameStatusHud.cs" id="7_ph4e5"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_k88dh"]
 
-[node name="Gamescreen" type="Control" unique_id=1366338808 node_paths=PackedStringArray("_opponentGrid", "_playerGrid")]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_ph4e5"]
+
+[node name="Gamescreen" type="Control" unique_id=1366338808]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -18,9 +20,6 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_mimqk")
-_opponentGrid = NodePath("TextureRect/OpponentGrid")
-_playerGrid = NodePath("TextureRect/PlayerGrid")
-_waterTexture = ExtResource("2_k88dh")
 
 [node name="TextureRect" type="TextureRect" parent="." unique_id=796448300]
 layout_mode = 0
@@ -80,7 +79,6 @@ offset_right = 373.0
 offset_bottom = 763.0
 theme_override_styles/panel = SubResource("StyleBoxEmpty_k88dh")
 script = ExtResource("7_ph4e5")
-theme_override_styles/panel = SubResource("StyleBoxEmpty_k88dh")
 
 [node name="StatusList" type="VBoxContainer" parent="GameStatusHud" unique_id=1993058162]
 layout_mode = 2
@@ -121,3 +119,24 @@ layout_mode = 2
 theme_override_constants/outline_size = 4
 theme_override_fonts/font = ExtResource("2_mbsww")
 theme_override_font_sizes/font_size = 25
+
+[node name="FleetOverview" type="PanelContainer" parent="." unique_id=231352125]
+layout_mode = 0
+offset_left = 1430.0
+offset_top = 175.0
+offset_right = 1880.0
+offset_bottom = 1015.0
+theme_override_styles/panel = SubResource("StyleBoxEmpty_ph4e5")
+script = ExtResource("7_k88dh")
+
+[node name="OverviewList" type="VBoxContainer" parent="FleetOverview" unique_id=180748088]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="FleetOverview/OverviewList" unique_id=838174516]
+layout_mode = 2
+
+[node name="ModeSubtitleLabel" type="Label" parent="FleetOverview/OverviewList" unique_id=1249020454]
+layout_mode = 2
+
+[node name="ShipsContainer" type="VBoxContainer" parent="FleetOverview/OverviewList" unique_id=2062289921]
+layout_mode = 2
