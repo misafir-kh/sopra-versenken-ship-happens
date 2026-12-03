@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://da8nsb2472a5q"
-path="res://.godot/imported/ship_enemy.png-131765562ec799f1236a6c575f460bdb.ctex"
+uid="uid://bb2mkprithqu5"
+path="res://.godot/imported/ship_1x1.png-820c6826466676b27b7cb3970e5bde77.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/ships/ship_enemy.png"
-dest_files=["res://.godot/imported/ship_enemy.png-131765562ec799f1236a6c575f460bdb.ctex"]
+source_file="res://assets/textures/ships/ship_1x1.png"
+dest_files=["res://.godot/imported/ship_1x1.png-820c6826466676b27b7cb3970e5bde77.ctex"]
 
 [params]
 

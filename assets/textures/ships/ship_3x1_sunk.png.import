@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b5dig24scp0y8"
-path="res://.godot/imported/dinghy.png-6c08a06bdc9c065d94c385ee988d1721.ctex"
+uid="uid://mn42c2jsf7y"
+path="res://.godot/imported/ship_3x1_sunk.png-e97035b0e8744a820931ebe19c50c1a1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/ships/dinghy.png"
-dest_files=["res://.godot/imported/dinghy.png-6c08a06bdc9c065d94c385ee988d1721.ctex"]
+source_file="res://assets/textures/ships/ship_3x1_sunk.png"
+dest_files=["res://.godot/imported/ship_3x1_sunk.png-e97035b0e8744a820931ebe19c50c1a1.ctex"]
 
 [params]
 

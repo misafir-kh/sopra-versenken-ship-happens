@@ -8,7 +8,8 @@ namespace SopraVersenken.UI;
 
 /// <summary>
 /// Controls the main game screen, dynamically rendering both equal board halves
-/// with interactive tile cells, clear grid borders, opponent fog, and live match status HUD.
+/// with interactive tile cells, clear grid borders, opponent fog, live match status HUD,
+/// and the fleet overview HUD.
 /// </summary>
 [Tool]
 public partial class Gamescreen : Node
@@ -24,6 +25,7 @@ public partial class Gamescreen : Node
 	private Texture2D? _waterTexture;
 	private Board? _board;
 	private GameStatusHud? _statusHud;
+	private FleetOverview? _fleetOverview;
 
 	private Control[,]? _opponentCells;
 	private Control[,]? _playerCells;
@@ -44,8 +46,13 @@ public partial class Gamescreen : Node
 	public GameStatusHud? StatusHud => _statusHud;
 
 	/// <summary>
+	/// Gets the HUD component displaying ships to place or remaining ships to sink.
+	/// </summary>
+	public FleetOverview? FleetOverviewPanel => _fleetOverview;
+
+	/// <summary>
 	/// Initializes grid references, loads the game configuration, renders both board halves,
-	/// and connects the scene's status HUD.
+	/// and connects the scene's status and fleet overview HUDs.
 	/// </summary>
 	public override void _Ready()
 	{
@@ -71,6 +78,9 @@ public partial class Gamescreen : Node
 			_statusHud.UpdateSunkShips(0, 0, totalShipsPerFleet);
 			_statusHud.SetPlacementPhase();
 		}
+
+		_fleetOverview = GetNodeOrNull<FleetOverview>("FleetOverview");
+		_fleetOverview?.ShowPlacementPhase(config);
 	}
 
 	/// <summary>
@@ -118,6 +128,25 @@ public partial class Gamescreen : Node
 	}
 
 	/// <summary>
+	/// Sets both HUD panels to the placement phase using the player's current fleet.
+	/// </summary>
+	/// <param name="playerFleet">The player's fleet.</param>
+	public void SetPlacementPhase(Fleet playerFleet)
+	{
+		_statusHud?.SetPlacementPhase();
+		_fleetOverview?.ShowPlacementPhase(playerFleet);
+	}
+
+	/// <summary>
+	/// Updates the fleet overview during the placement phase using the player's current fleet.
+	/// </summary>
+	/// <param name="playerFleet">The player's fleet.</param>
+	public void UpdatePlacementOverview(Fleet playerFleet)
+	{
+		_fleetOverview?.ShowPlacementPhase(playerFleet);
+	}
+
+	/// <summary>
 	/// Sets the HUD to display the attack phase along with the current round and active participant.
 	/// </summary>
 	/// <param name="roundNumber">The current 1-based round number.</param>
@@ -125,6 +154,29 @@ public partial class Gamescreen : Node
 	public void SetAttackPhase(int roundNumber, BoardSide activeTurn)
 	{
 		_statusHud?.SetAttackPhase(roundNumber, activeTurn);
+	}
+
+	/// <summary>
+	/// Sets both HUD panels to the attack phase, displaying remaining unsunk ships for both parties.
+	/// </summary>
+	/// <param name="roundNumber">The current 1-based round number.</param>
+	/// <param name="activeTurn">The participant currently taking their turn.</param>
+	/// <param name="playerFleet">The player's fleet.</param>
+	/// <param name="opponentFleet">The AI opponent's fleet.</param>
+	public void SetAttackPhase(int roundNumber, BoardSide activeTurn, Fleet playerFleet, Fleet opponentFleet)
+	{
+		_statusHud?.SetAttackPhase(roundNumber, activeTurn);
+		_fleetOverview?.ShowAttackPhase(playerFleet, opponentFleet);
+	}
+
+	/// <summary>
+	/// Updates the fleet overview during the attack phase to show remaining ships for both sides.
+	/// </summary>
+	/// <param name="playerFleet">The player's fleet.</param>
+	/// <param name="opponentFleet">The AI opponent's fleet.</param>
+	public void UpdateAttackOverview(Fleet playerFleet, Fleet opponentFleet)
+	{
+		_fleetOverview?.ShowAttackPhase(playerFleet, opponentFleet);
 	}
 
 	/// <summary>
@@ -157,13 +209,14 @@ public partial class Gamescreen : Node
 	}
 
 	/// <summary>
-	/// Updates the sunk ship score counters directly from the current player and AI fleets.
+	/// Updates both the sunk ship score counters and the attack phase fleet overview directly from the current player and AI fleets.
 	/// </summary>
 	/// <param name="playerFleet">The player's fleet.</param>
 	/// <param name="opponentFleet">The AI opponent's fleet.</param>
 	public void UpdateSunkShips(Fleet playerFleet, Fleet opponentFleet)
 	{
 		_statusHud?.UpdateFromFleets(playerFleet, opponentFleet);
+		_fleetOverview?.ShowAttackPhase(playerFleet, opponentFleet);
 	}
 
 	/// <summary>
