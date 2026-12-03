@@ -2,15 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using SopraVersenken.Config;
 using SopraVersenken.Model;
 
 namespace SopraVersenken.UI;
 
 /// <summary>
 /// Displays the fleet overview in the gamescreen HUD for both game phases:
-/// unplaced ships during the placement phase, and remaining vs. sunk enemy ships
-/// during the attack phase.
+/// unplaced ships and placement controls during the placement phase, and remaining vs. sunk
+/// enemy ships during the attack phase.
 /// </summary>
 public partial class FleetOverview : PanelContainer
 {
@@ -30,7 +29,32 @@ public partial class FleetOverview : PanelContainer
     private Label? _titleLabel;
     private Label? _subtitleLabel;
     private VBoxContainer? _shipsContainer;
+    private HBoxContainer? _placementButtonsRow;
+    private Button? _rotateButton;
+    private Button? _randomizeButton;
+    private Button? _resetButton;
     private FontFile? _font;
+    private Ship? _selectedShip;
+
+    /// <summary>
+    /// Raised when the player clicks an unplaced ship entry in the placement phase overview.
+    /// </summary>
+    public event Action<Ship>? ShipSelected;
+
+    /// <summary>
+    /// Raised when the player clicks the Rotate 90° button.
+    /// </summary>
+    public event Action? RotateRequested;
+
+    /// <summary>
+    /// Raised when the player clicks the Randomize Fleet button.
+    /// </summary>
+    public event Action? RandomizeRequested;
+
+    /// <summary>
+    /// Raised when the player clicks the Reset button to clear all placed ships.
+    /// </summary>
+    public event Action? ResetRequested;
 
     /// <summary>
     /// Resolves or creates the required child UI nodes and applies consistent HUD styling.
@@ -75,25 +99,91 @@ public partial class FleetOverview : PanelContainer
             listRoot.AddChild(_shipsContainer);
         }
         _shipsContainer.AddThemeConstantOverride("separation", 12);
+
+        CreatePlacementControls(listRoot);
+    }
+
+    private void CreatePlacementControls(VBoxContainer listRoot)
+    {
+        _placementButtonsRow = new HBoxContainer { Name = "PlacementControls" };
+        _placementButtonsRow.AddThemeConstantOverride("separation", 10);
+        listRoot.AddChild(_placementButtonsRow);
+
+        _rotateButton = CreateActionButton("Rotate 90°");
+        _rotateButton.Pressed += () => RotateRequested?.Invoke();
+        _placementButtonsRow.AddChild(_rotateButton);
+
+        _randomizeButton = CreateActionButton("Randomize");
+        _randomizeButton.Pressed += () => RandomizeRequested?.Invoke();
+        _placementButtonsRow.AddChild(_randomizeButton);
+
+        _resetButton = CreateActionButton("Reset");
+        _resetButton.Pressed += () => ResetRequested?.Invoke();
+        _placementButtonsRow.AddChild(_resetButton);
+    }
+
+    private Button CreateActionButton(string text)
+    {
+        Button button = new()
+        {
+            Text = text,
+            CustomMinimumSize = new Vector2(150f, 44f),
+            SizeFlagsHorizontal = SizeFlags.ExpandFill
+        };
+
+        if (_font != null)
+        {
+            button.AddThemeFontOverride("font", _font);
+        }
+
+        button.AddThemeFontSizeOverride("font_size", 20);
+        button.AddThemeColorOverride("font_color", Colors.White);
+
+        StyleBoxFlat normalStyle = new()
+        {
+            BgColor = new Color(0.11f, 0.27f, 0.44f, 0.92f),
+            BorderColor = new Color(0.92f, 0.76f, 0.34f, 0.90f),
+            BorderWidthLeft = 2,
+            BorderWidthTop = 2,
+            BorderWidthRight = 2,
+            BorderWidthBottom = 2,
+            CornerRadiusTopLeft = 6,
+            CornerRadiusTopRight = 6,
+            CornerRadiusBottomLeft = 6,
+            CornerRadiusBottomRight = 6
+        };
+        button.AddThemeStyleboxOverride("normal", normalStyle);
+
+        StyleBoxFlat hoverStyle = (StyleBoxFlat)normalStyle.Duplicate();
+        hoverStyle.BgColor = new Color(0.17f, 0.38f, 0.58f, 0.98f);
+        button.AddThemeStyleboxOverride("hover", hoverStyle);
+
+        return button;
     }
 
     /// <summary>
-    /// Displays all configured ships at the start of the placement phase.
+    /// Sets the currently selected ship and refreshes the placement view.
     /// </summary>
-    /// <param name="config">The loaded game configuration.</param>
-    public void ShowPlacementPhase(GameConfig config)
+    public void SetSelectedShip(Ship? selectedShip, Fleet? playerFleet = null)
     {
-        ArgumentNullException.ThrowIfNull(config);
-        ShowPlacementPhase(Fleet.FromConfig(BoardSide.Player, config));
+        _selectedShip = selectedShip;
+        if (playerFleet != null)
+        {
+            ShowPlacementPhase(playerFleet);
+        }
     }
 
     /// <summary>
     /// Displays all remaining unplaced ships of the player during the placement phase.
     /// </summary>
-    /// <param name="playerFleet">The player's fleet.</param>
     public void ShowPlacementPhase(Fleet playerFleet)
     {
         ArgumentNullException.ThrowIfNull(playerFleet);
+
+        if (_placementButtonsRow != null)
+        {
+            _placementButtonsRow.Visible = true;
+        }
 
         if (_subtitleLabel != null)
         {
@@ -104,6 +194,12 @@ public partial class FleetOverview : PanelContainer
         ClearEntries();
 
         List<Ship> unplaced = playerFleet.Ships.Where(s => !s.IsPlaced).ToList();
+
+        if (_resetButton != null)
+        {
+            _resetButton.Disabled = !playerFleet.Ships.Any(s => s.IsPlaced);
+        }
+
         if (unplaced.Count == 0)
         {
             _shipsContainer?.AddChild(CreateLabel("All ships placed!", 21, new Color(0.55f, 0.95f, 0.65f)));
@@ -112,19 +208,27 @@ public partial class FleetOverview : PanelContainer
 
         foreach (IGrouping<string, Ship> group in unplaced.GroupBy(s => s.Type.Name))
         {
-            AddShipGroupRow(group.First().Type, group.Count(), sunkCount: 0);
+            Ship candidate = (_selectedShip != null && group.Contains(_selectedShip))
+                ? _selectedShip
+                : group.First();
+            bool isSelected = ReferenceEquals(_selectedShip, candidate);
+
+            AddShipGroupRow(group.First().Type, group.Count(), sunkCount: 0, candidate, isSelected);
         }
     }
 
     /// <summary>
     /// Displays the remaining unsunk ships for both parties during the attack phase.
     /// </summary>
-    /// <param name="playerFleet">The player's fleet.</param>
-    /// <param name="opponentFleet">The AI opponent's fleet.</param>
     public void ShowAttackPhase(Fleet playerFleet, Fleet opponentFleet)
     {
         ArgumentNullException.ThrowIfNull(playerFleet);
         ArgumentNullException.ThrowIfNull(opponentFleet);
+
+        if (_placementButtonsRow != null)
+        {
+            _placementButtonsRow.Visible = false;
+        }
 
         if (_subtitleLabel != null)
         {
@@ -156,7 +260,12 @@ public partial class FleetOverview : PanelContainer
         }
     }
 
-    private void AddShipGroupRow(ShipType type, int remainingCount, int sunkCount)
+    private void AddShipGroupRow(
+        ShipType type,
+        int remainingCount,
+        int sunkCount,
+        Ship? selectableShip = null,
+        bool isSelected = false)
     {
         if (_shipsContainer == null)
         {
@@ -167,7 +276,47 @@ public partial class FleetOverview : PanelContainer
         string sizeLabel = type.IsQuadrant ? "2x2" : $"{type.Length}x1";
         string statusText = sunkCount > 0 ? $" ({sunkCount} sunk)" : string.Empty;
 
-        VBoxContainer row = new();
+        PanelContainer card = new()
+        {
+            MouseFilter = selectableShip != null ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore
+        };
+
+        StyleBoxFlat cardStyle = new()
+        {
+            BgColor = isSelected
+                ? new Color(0.14f, 0.32f, 0.48f, 0.75f)
+                : new Color(0.06f, 0.14f, 0.24f, selectableShip != null ? 0.35f : 0f),
+            BorderColor = isSelected
+                ? new Color(0.45f, 0.95f, 0.62f, 0.95f)
+                : new Color(0.90f, 0.75f, 0.35f, selectableShip != null ? 0.45f : 0f),
+            BorderWidthLeft = selectableShip != null ? 2 : 0,
+            BorderWidthTop = selectableShip != null ? 2 : 0,
+            BorderWidthRight = selectableShip != null ? 2 : 0,
+            BorderWidthBottom = selectableShip != null ? 2 : 0,
+            CornerRadiusTopLeft = 6,
+            CornerRadiusTopRight = 6,
+            CornerRadiusBottomLeft = 6,
+            CornerRadiusBottomRight = 6,
+            ContentMarginLeft = selectableShip != null ? 8 : 0,
+            ContentMarginTop = selectableShip != null ? 6 : 0,
+            ContentMarginRight = selectableShip != null ? 8 : 0,
+            ContentMarginBottom = selectableShip != null ? 6 : 0
+        };
+        card.AddThemeStyleboxOverride("panel", cardStyle);
+
+        if (selectableShip != null)
+        {
+            Ship capturedShip = selectableShip;
+            card.GuiInput += (@event) =>
+            {
+                if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+                {
+                    ShipSelected?.Invoke(capturedShip);
+                }
+            };
+        }
+
+        VBoxContainer row = new() { MouseFilter = MouseFilterEnum.Ignore };
         row.AddThemeConstantOverride("separation", 4);
 
         Color textColor = allSunk ? new Color(0.68f, 0.72f, 0.76f) : Colors.White;
@@ -181,14 +330,16 @@ public partial class FleetOverview : PanelContainer
         Control holder = new()
         {
             CustomMinimumSize = new Vector2(width, height),
-            SizeFlagsHorizontal = SizeFlags.ShrinkBegin
+            SizeFlagsHorizontal = SizeFlags.ShrinkBegin,
+            MouseFilter = MouseFilterEnum.Ignore
         };
 
         TextureRect icon = new()
         {
             Texture = LoadShipTexture(type, allSunk),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.Scale
+            StretchMode = TextureRect.StretchModeEnum.Scale,
+            MouseFilter = MouseFilterEnum.Ignore
         };
 
         // Rotate multi-tile linear ship sprites horizontally to match tile proportions
@@ -206,7 +357,8 @@ public partial class FleetOverview : PanelContainer
 
         holder.AddChild(icon);
         row.AddChild(holder);
-        _shipsContainer.AddChild(row);
+        card.AddChild(row);
+        _shipsContainer.AddChild(card);
     }
 
     private static Texture2D? LoadShipTexture(ShipType type, bool isSunk)
@@ -234,7 +386,11 @@ public partial class FleetOverview : PanelContainer
 
     private Label CreateLabel(string text, int size, Color color)
     {
-        Label label = new() { Text = text };
+        Label label = new()
+        {
+            Text = text,
+            MouseFilter = MouseFilterEnum.Ignore
+        };
         StyleLabel(label, size, color);
         return label;
     }
