@@ -36,6 +36,11 @@ public partial class Gamescreen : Node
 	public event Action<BoardSide, int, int>? TileClicked;
 
 	/// <summary>
+	/// Raised when the player clicks the Save button in the gamescreen navigation bar.
+	/// </summary>
+	public event Action? SaveRequested;
+
+	/// <summary>
 	/// Gets the active game board model backing the displayed grids.
 	/// </summary>
 	public Board? CurrentBoard => _board;
@@ -52,7 +57,7 @@ public partial class Gamescreen : Node
 
 	/// <summary>
 	/// Initializes grid references, loads the game configuration, renders both board halves,
-	/// and connects the scene's status and fleet overview HUDs.
+	/// and connects the scene's HUD panels and Save button.
 	/// </summary>
 	public override void _Ready()
 	{
@@ -81,6 +86,20 @@ public partial class Gamescreen : Node
 
 		_fleetOverview = GetNodeOrNull<FleetOverview>("FleetOverview");
 		_fleetOverview?.ShowPlacementPhase(config);
+
+		Button? saveButton = FindChild("ButtonSave", recursive: true, owned: false) as Button;
+		if (saveButton != null)
+		{
+			saveButton.Pressed += RequestSave;
+		}
+	}
+
+	/// <summary>
+	/// Triggers the save request event from the gamescreen navigation bar.
+	/// </summary>
+	public void RequestSave()
+	{
+		SaveRequested?.Invoke();
 	}
 
 	/// <summary>
