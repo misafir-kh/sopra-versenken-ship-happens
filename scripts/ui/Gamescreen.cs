@@ -39,6 +39,9 @@ public partial class Gamescreen : Node
 		private Fleet? _playerFleet;
 		private PlacementManager? _playerPlacementManager;
 		private Ship? _activePlacementShip;
+		private Fleet? _opponentFleet;
+		private PlacementManager? _aiPlacementManager;
+		private AIController? _aiController;
 		private (int X, int Y)? _hoveredPlayerCell;
 		private int _currentTileSize;
 
@@ -56,6 +59,11 @@ public partial class Gamescreen : Node
 		public event Action? SaveRequested;
 
 		/// <summary>
+		/// Raised when the player confirms their final ship placement and the AI fleet is placed.
+		/// </summary>
+		public event Action? PlacementConfirmed;
+
+		/// <summary>
 		/// Gets the active game board model backing the displayed grids.
 		/// </summary>
 		public Board? CurrentBoard => _board;
@@ -69,6 +77,16 @@ public partial class Gamescreen : Node
 		/// Gets the placement manager governing the player's ship placement.
 		/// </summary>
 		public PlacementManager? PlayerPlacementManager => _playerPlacementManager;
+
+		/// <summary>
+		/// Gets the AI opponent's fleet.
+		/// </summary>
+		public Fleet? OpponentFleet => _opponentFleet;
+
+		/// <summary>
+		/// Gets the placement manager governing the AI opponent's fleet placement.
+		/// </summary>
+		public PlacementManager? AIPlacementManager => _aiPlacementManager;
 
 		/// <summary>
 		/// Gets the HUD component displaying current phase, round, active turn, and sunk ship counts.
@@ -104,6 +122,9 @@ public partial class Gamescreen : Node
 				_playerFleet = Fleet.FromConfig(BoardSide.Player, config);
 				_playerPlacementManager = new PlacementManager(_board.PlayerHalf, _playerFleet);
 				_activePlacementShip = _playerFleet.Ships.FirstOrDefault();
+				_opponentFleet = Fleet.FromConfig(BoardSide.Opponent, config);
+				_aiController = new AIController();
+				_aiPlacementManager = _aiController.PlaceFleet(_board, _opponentFleet);
 
 				int totalShipsPerFleet = config.Ships.Sum(ship => ship.Amount);
 				_statusHud = GetNodeOrNull<GameStatusHud>("GameStatusHud");
@@ -120,6 +141,7 @@ public partial class Gamescreen : Node
 						_fleetOverview.RotateRequested += OnRotateButtonPressed;
 						_fleetOverview.RandomizeRequested += OnRandomizeButtonPressed;
 						_fleetOverview.ResetRequested += OnResetButtonPressed;
+						_fleetOverview.ConfirmRequested += OnConfirmPlacementButtonPressed;
 						_fleetOverview.SetSelectedShip(_activePlacementShip, _playerFleet);
 				}
 
@@ -303,6 +325,31 @@ public partial class Gamescreen : Node
 			}
 
 			RefreshPlayerPlacementVisuals();
+		}
+
+		/// <summary>
+		/// Finalizes the player's ship placement and triggers hidden rule-compliant AI fleet placement.
+		/// </summary>
+		private void OnConfirmPlacementButtonPressed()
+		{
+		if (_playerPlacementManager == null ||
+			_playerPlacementManager.IsConfirmed ||
+			!_playerPlacementManager.CheckAllShipsPlaced() ||
+			_board == null ||
+			_playerFleet == null ||
+			_opponentFleet == null ||
+			_aiController == null)
+		{
+			return;
+		}
+			_playerPlacementManager.ConfirmPlacement();
+
+			_activePlacementShip = null;
+			_hoveredPlayerCell = null;
+			_fleetOverview?.SetSelectedShip(null);
+			_fleetOverview?.ShowPlacementPhase(_playerFleet, isConfirmed: true);
+			RefreshPlayerPlacementVisuals();
+			PlacementConfirmed?.Invoke();
 		}
 
 		/// <summary>

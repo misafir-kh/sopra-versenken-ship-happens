@@ -33,6 +33,7 @@ public partial class FleetOverview : PanelContainer
     private Button? _rotateButton;
     private Button? _randomizeButton;
     private Button? _resetButton;
+    private Button? _confirmButton;
     private FontFile? _font;
     private Ship? _selectedShip;
 
@@ -55,6 +56,11 @@ public partial class FleetOverview : PanelContainer
     /// Raised when the player clicks the Reset button to clear all placed ships.
     /// </summary>
     public event Action? ResetRequested;
+
+    /// <summary>
+    /// Raised when the player clicks the Confirm Placement button to finalize their fleet.
+    /// </summary>
+    public event Action? ConfirmRequested;
 
     /// <summary>
     /// Resolves or creates the required child UI nodes and applies consistent HUD styling.
@@ -120,6 +126,12 @@ public partial class FleetOverview : PanelContainer
         _resetButton = CreateActionButton("Reset");
         _resetButton.Pressed += () => ResetRequested?.Invoke();
         _placementButtonsRow.AddChild(_resetButton);
+
+        _confirmButton = CreateActionButton("Confirm Placement");
+        _confirmButton.CustomMinimumSize = new Vector2(0f, 48f);
+        _confirmButton.Disabled = true;
+        _confirmButton.Pressed += () => ConfirmRequested?.Invoke();
+        listRoot.AddChild(_confirmButton);
     }
 
     private Button CreateActionButton(string text)
@@ -176,13 +188,29 @@ public partial class FleetOverview : PanelContainer
     /// <summary>
     /// Displays all remaining unplaced ships of the player during the placement phase.
     /// </summary>
-    public void ShowPlacementPhase(Fleet playerFleet)
+    public void ShowPlacementPhase(Fleet playerFleet, bool isConfirmed = false)
     {
         ArgumentNullException.ThrowIfNull(playerFleet);
 
         if (_placementButtonsRow != null)
         {
             _placementButtonsRow.Visible = true;
+        }
+
+        if (_confirmButton != null)
+        {
+            _confirmButton.Visible = true;
+            _confirmButton.Disabled = isConfirmed || !playerFleet.AllShipsPlaced;
+        }
+
+        if (_rotateButton != null)
+        {
+            _rotateButton.Disabled = isConfirmed;
+        }
+
+        if (_randomizeButton != null)
+        {
+            _randomizeButton.Disabled = isConfirmed;
         }
 
         if (_subtitleLabel != null)
@@ -197,12 +225,15 @@ public partial class FleetOverview : PanelContainer
 
         if (_resetButton != null)
         {
-            _resetButton.Disabled = !playerFleet.Ships.Any(s => s.IsPlaced);
+            _resetButton.Disabled = isConfirmed || !playerFleet.Ships.Any(s => s.IsPlaced);
         }
 
         if (unplaced.Count == 0)
         {
-            _shipsContainer?.AddChild(CreateLabel("All ships placed!", 21, new Color(0.55f, 0.95f, 0.65f)));
+            string statusText = isConfirmed
+                ? "Placement confirmed! Ready for battle."
+                : "All ships placed! Click Confirm Placement.";
+            _shipsContainer?.AddChild(CreateLabel(statusText, 21, new Color(0.55f, 0.95f, 0.65f)));
             return;
         }
 
@@ -228,6 +259,11 @@ public partial class FleetOverview : PanelContainer
         if (_placementButtonsRow != null)
         {
             _placementButtonsRow.Visible = false;
+        }
+
+        if (_confirmButton != null)
+        {
+            _confirmButton.Visible = false;
         }
 
         if (_subtitleLabel != null)
