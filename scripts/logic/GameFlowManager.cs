@@ -4,7 +4,7 @@ using SopraVersenken.Model;
 namespace SopraVersenken.Logic;
 
 /// <summary>
-/// Controls high-level phase transitions between placement, attack rounds, and match completion.
+/// Controls high-level phase transitions between placement, attack rounds, turns, and match completion.
 /// </summary>
 public class GameFlowManager
 {
@@ -14,12 +14,19 @@ public class GameFlowManager
     public RoundManager RoundManager { get; }
 
     /// <summary>
-    /// Initializes a new game flow manager with the given or default <see cref="RoundManager"/>.
+    /// Gets the turn manager used to handle turn switches and extra attacks during combat.
+    /// </summary>
+    public TurnManager TurnManager { get; }
+
+    /// <summary>
+    /// Initializes a new game flow manager with the given or default managers.
     /// </summary>
     /// <param name="roundManager">Optional round manager instance.</param>
-    public GameFlowManager(RoundManager? roundManager = null)
+    /// <param name="turnManager">Optional turn manager instance.</param>
+    public GameFlowManager(RoundManager? roundManager = null, TurnManager? turnManager = null)
     {
         RoundManager = roundManager ?? new RoundManager();
+        TurnManager = turnManager ?? new TurnManager(RoundManager);
     }
 
     /// <summary>
