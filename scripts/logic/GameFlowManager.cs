@@ -4,7 +4,7 @@ using SopraVersenken.Model;
 namespace SopraVersenken.Logic;
 
 /// <summary>
-/// Controls high-level phase transitions between placement, attack rounds, turns, and match completion.
+/// Controls high-level phase transitions between placement, attack rounds, turns, victory evaluation, and match completion.
 /// </summary>
 public class GameFlowManager
 {
@@ -19,14 +19,24 @@ public class GameFlowManager
     public TurnManager TurnManager { get; }
 
     /// <summary>
+    /// Gets the victory checker used to evaluate end-of-game conditions.
+    /// </summary>
+    public VictoryChecker VictoryChecker { get; }
+
+    /// <summary>
     /// Initializes a new game flow manager with the given or default managers.
     /// </summary>
     /// <param name="roundManager">Optional round manager instance.</param>
     /// <param name="turnManager">Optional turn manager instance.</param>
-    public GameFlowManager(RoundManager? roundManager = null, TurnManager? turnManager = null)
+    /// <param name="victoryChecker">Optional victory checker instance.</param>
+    public GameFlowManager(
+        RoundManager? roundManager = null,
+        TurnManager? turnManager = null,
+        VictoryChecker? victoryChecker = null)
     {
         RoundManager = roundManager ?? new RoundManager();
         TurnManager = turnManager ?? new TurnManager(RoundManager);
+        VictoryChecker = victoryChecker ?? new VictoryChecker();
     }
 
     /// <summary>
@@ -88,6 +98,17 @@ public class GameFlowManager
     {
         ArgumentNullException.ThrowIfNull(game);
         RoundManager.FinishRoundAndAdvance(game);
+    }
+
+    /// <summary>
+    /// Evaluates victory conditions on <paramref name="game"/> and finishes the match if a fleet is completely sunk.
+    /// </summary>
+    /// <param name="game">The active game state.</param>
+    /// <returns><c>true</c> if a participant won and the match ended; otherwise <c>false</c>.</returns>
+    public bool EvaluateVictory(Game game)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        return VictoryChecker.EvaluateAndFinishIfVictory(game);
     }
 
     /// <summary>
