@@ -12,7 +12,8 @@ namespace SopraVersenken.UI;
 /// <summary>
 /// Controls the main game screen, dynamically rendering both equal board halves
 /// with interactive tile cells, clear grid borders, opponent fog, live match status HUD,
-/// the fleet overview HUD, visual ship placement, and combat hit/miss/sunk visuals.
+/// the fleet overview HUD, visual ship placement (place, rotate 90°, randomize, move),
+/// and combat hit/miss/sunk visuals.
 /// </summary>
 [Tool]
 public partial class Gamescreen : Node
@@ -58,6 +59,8 @@ public partial class Gamescreen : Node
 	private Fleet? _opponentFleet;
 	private PlacementManager? _aiPlacementManager;
 	private AIController? _aiController;
+	private Game? _game;
+	private GameFlowManager? _gameFlowManager;
 	private (int X, int Y)? _hoveredPlayerCell;
 	private int _currentTileSize;
 
@@ -108,6 +111,16 @@ public partial class Gamescreen : Node
 	public PlacementManager? AIPlacementManager => _aiPlacementManager;
 
 	/// <summary>
+	/// Gets the central match state model.
+	/// </summary>
+	public Game? CurrentGame => _game;
+
+	/// <summary>
+	/// Gets the flow manager coordinating phase and round transitions.
+	/// </summary>
+	public GameFlowManager? FlowManager => _gameFlowManager;
+
+	/// <summary>
 	/// Gets the HUD component displaying current phase, round, active turn, and sunk ship counts.
 	/// </summary>
 	public GameStatusHud? StatusHud => _statusHud;
@@ -118,8 +131,8 @@ public partial class Gamescreen : Node
 	public FleetOverview? FleetOverviewPanel => _fleetOverview;
 
 	/// <summary>
-	/// Initializes grid references, loads textures and game configuration, renders both board halves,
-	/// and connects HUD panels, Save button, ship placement controls, and combat effect animations.
+	/// Initializes grid references, loads the game configuration, renders both board halves,
+	/// and connects the scene's HUD panels, Save button, ship placement controls, and combat effect animations.
 	/// </summary>
 	public override void _Ready()
 	{
@@ -176,6 +189,13 @@ public partial class Gamescreen : Node
 
 		SetupFireAnimationTimer();
 		RefreshCombatVisuals();
+
+		if (_board != null && _playerFleet != null && _opponentFleet != null)
+		{
+			_game = new Game(config, _board, _playerFleet, _opponentFleet);
+			_gameFlowManager = new GameFlowManager();
+			_gameFlowManager.StartPlacementPhase(_game);
+		}
 	}
 
 	/// <summary>
@@ -344,7 +364,7 @@ public partial class Gamescreen : Node
 	}
 
 	/// <summary>
-	/// Updates the sunk ship score counters, attack phase fleet overview, and board visuals from both fleets.
+	/// Updates both the sunk ship score counters and the attack phase fleet overview directly from the current player and AI fleets.
 	/// </summary>
 	public void UpdateSunkShips(Fleet playerFleet, Fleet opponentFleet)
 	{
@@ -388,21 +408,18 @@ public partial class Gamescreen : Node
 			return;
 		}
 
-		if (!_activePlacementShip.IsPlaced)
+		bool rotated = _playerPlacementManager.RotateShip(_activePlacementShip);
+
+		if (!rotated)
 		{
-			_activePlacementShip.Rotate();
-			RefreshPlayerPlacementVisuals();
 			return;
 		}
 
-		if (_playerPlacementManager.RotateShip(_activePlacementShip))
-		{
-			RefreshPlayerPlacementVisuals();
-		}
+		RefreshPlayerPlacementVisuals();
 	}
 
 	/// <summary>
-	/// Finalizes the player's ship placement and confirms readiness for the attack phase.
+	/// Finalizes the player's ship placement and triggers hidden rule-compliant AI fleet placement.
 	/// </summary>
 	private void OnConfirmPlacementButtonPressed()
 	{
@@ -425,6 +442,11 @@ public partial class Gamescreen : Node
 		_fleetOverview?.ShowPlacementPhase(_playerFleet, isConfirmed: true);
 		RefreshPlayerPlacementVisuals();
 		RefreshCombatVisuals();
+		if (_game != null && _gameFlowManager != null && _aiPlacementManager != null && _playerFleet != null && _opponentFleet != null)
+		{
+			BoardSide startingParty = _gameFlowManager.StartAttackPhase(_game, _playerPlacementManager, _aiPlacementManager);
+			SetAttackPhase(_game.CurrentRound, startingParty, _playerFleet, _opponentFleet);
+		}
 		PlacementConfirmed?.Invoke();
 	}
 
@@ -439,8 +461,9 @@ public partial class Gamescreen : Node
 		}
 
 		_playerPlacementManager.ResetPlacements();
-		_activePlacementShip = _playerFleet.Ships.FirstOrDefault();
-		_fleetOverview?.SetSelectedShip(_activePlacementShip, _playerFleet);
+		_activePlacementShip = null;
+		_fleetOverview?.SetSelectedShip(null);
+		_fleetOverview?.ShowPlacementPhase(_playerFleet);
 		RefreshPlayerPlacementVisuals();
 	}
 
@@ -521,11 +544,6 @@ public partial class Gamescreen : Node
 
 		RenderPlacedPlayerShips();
 
-		if (_playerPlacementManager is { IsConfirmed: true })
-		{
-			return;
-		}
-
 		int width = _board.PlayerHalf.Width;
 		int height = _board.PlayerHalf.Height;
 
@@ -550,6 +568,7 @@ public partial class Gamescreen : Node
 
 		if (_activePlacementShip != null &&
 			_playerPlacementManager != null &&
+			!_playerPlacementManager.IsConfirmed &&
 			_hoveredPlayerCell is var (hx, hy))
 		{
 			previewValid = _playerPlacementManager.ValidatePlacement(
@@ -621,7 +640,7 @@ public partial class Gamescreen : Node
 
 		foreach (Ship ship in _playerFleet.Ships.Where(s => s.IsPlaced))
 		{
-			bool isSelected = ReferenceEquals(ship, _activePlacementShip) && _playerPlacementManager is not { IsConfirmed: true };
+			bool isSelected = ReferenceEquals(ship, _activePlacementShip);
 			Control holder = CreateShipVisualHolder(ship, useSunkTexture: ship.IsSunk(), highlightAsSelected: isSelected);
 			_playerShipsLayer.AddChild(holder);
 		}
@@ -682,7 +701,7 @@ public partial class Gamescreen : Node
 		}
 
 		// Ship textures are drawn vertically by default; rotate 90° when placed horizontally
-		if (!ship.Type.IsQuadrant && ship.Type.Length > 1 && ship.Orientation == Orientation.Horizontal)
+		if (!ship.Type.IsQuadrant && ship.Type.Length >= 1 && ship.Orientation == Orientation.Horizontal)
 		{
 			sprite.Size = new Vector2(height, width);
 			sprite.PivotOffset = new Vector2(height / 2f, width / 2f);
