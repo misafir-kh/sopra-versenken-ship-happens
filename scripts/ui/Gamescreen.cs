@@ -18,7 +18,8 @@ namespace SopraVersenken.UI;
 [Tool]
 public partial class Gamescreen : Node
 {
-	private const string WaterTexturePath = "res://assets/textures/tiles/water.png";
+	private const string ResultScreenScenePath = "res://scenes/ResultScreen.tscn";
+		private const string WaterTexturePath = "res://assets/textures/tiles/water.png";
 	private const string Fire1TexturePath = "res://assets/textures/effects/fire1.png";
 	private const string Fire2TexturePath = "res://assets/textures/effects/fire2.png";
 	private const string MissCannonballTexturePath = "res://assets/textures/effects/miss_cannonball.png";
@@ -70,6 +71,7 @@ public partial class Gamescreen : Node
 	private readonly List<TextureRect> _activeFireSprites = new();
 	private Timer? _fireAnimationTimer;
 	private bool _useAlternateFireFrame;
+	private bool _resultTransitionScheduled;
 
 	/// <summary>
 	/// Raised when the player left-clicks a specific tile cell on either board half.
@@ -551,9 +553,34 @@ public partial class Gamescreen : Node
 		{
 			UpdateActiveTurn(_game.CurrentAttacker.Value);
 		}
+
+				if (_game.IsFinished)
+				{
+						ShowResultScreenAfterFinish();
+				}
 	}
 
-	private void HandlePlayerCellLeftClick(int x, int y)
+	public void ShowResultScreenAfterFinish()
+		{
+				if (_game == null || _gameController == null || !_game.IsFinished || _resultTransitionScheduled)
+				{
+						return;
+				}
+
+				_resultTransitionScheduled = true;
+				ResultScreen.SetPendingController(_gameController);
+
+				SceneTreeTimer timer = GetTree().CreateTimer(1.1);
+				timer.Timeout += () =>
+				{
+						if (IsInsideTree())
+						{
+								GetTree().ChangeSceneToFile(ResultScreenScenePath);
+						}
+				};
+		}
+
+		private void HandlePlayerCellLeftClick(int x, int y)
 	{
 		if (_playerPlacementManager == null || _playerPlacementManager.IsConfirmed || _board == null || _playerFleet == null)
 		{
