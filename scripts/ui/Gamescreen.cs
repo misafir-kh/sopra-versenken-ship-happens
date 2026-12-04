@@ -61,6 +61,7 @@ public partial class Gamescreen : Node
 	private AIController? _aiController;
 	private Game? _game;
 	private GameFlowManager? _gameFlowManager;
+	private GameController? _gameController;
 	private (int X, int Y)? _hoveredPlayerCell;
 	private int _currentTileSize;
 
@@ -119,6 +120,11 @@ public partial class Gamescreen : Node
 	/// Gets the flow manager coordinating phase and round transitions.
 	/// </summary>
 	public GameFlowManager? FlowManager => _gameFlowManager;
+
+	/// <summary>
+	/// Gets the central game controller coordinating player and AI actions.
+	/// </summary>
+	public GameController? Controller => _gameController;
 
 	/// <summary>
 	/// Gets the HUD component displaying current phase, round, active turn, and sunk ship counts.
@@ -190,11 +196,17 @@ public partial class Gamescreen : Node
 		SetupFireAnimationTimer();
 		RefreshCombatVisuals();
 
-		if (_board != null && _playerFleet != null && _opponentFleet != null)
+		if (_board != null && _playerFleet != null && _opponentFleet != null && _playerPlacementManager != null && _aiPlacementManager != null)
 		{
 			_game = new Game(config, _board, _playerFleet, _opponentFleet);
 			_gameFlowManager = new GameFlowManager();
-			_gameFlowManager.StartPlacementPhase(_game);
+			_gameController = new GameController(
+				_game,
+				_playerPlacementManager,
+				_aiPlacementManager,
+				flowManager: _gameFlowManager,
+				aiController: _aiController);
+			_gameController.StartGame();
 		}
 	}
 
@@ -419,7 +431,7 @@ public partial class Gamescreen : Node
 	}
 
 	/// <summary>
-	/// Finalizes the player's ship placement and triggers hidden rule-compliant AI fleet placement.
+	/// Finalizes the player's ship placement and starts the attack phase (executing the AI's opening turn if selected).
 	/// </summary>
 	private void OnConfirmPlacementButtonPressed()
 	{
@@ -442,11 +454,21 @@ public partial class Gamescreen : Node
 		_fleetOverview?.ShowPlacementPhase(_playerFleet, isConfirmed: true);
 		RefreshPlayerPlacementVisuals();
 		RefreshCombatVisuals();
-		if (_game != null && _gameFlowManager != null && _aiPlacementManager != null && _playerFleet != null && _opponentFleet != null)
+
+		if (_game != null && _gameController != null && _playerFleet != null && _opponentFleet != null)
 		{
-			BoardSide startingParty = _gameFlowManager.StartAttackPhase(_game, _playerPlacementManager, _aiPlacementManager);
+			BoardSide startingParty = _gameController.ConfirmPlacementAndStartAttack();
 			SetAttackPhase(_game.CurrentRound, startingParty, _playerFleet, _opponentFleet);
+			PlacementConfirmed?.Invoke();
+
+			if (startingParty == BoardSide.Opponent)
+			{
+				RunAiTurnIfNeeded();
+			}
+
+			return;
 		}
+
 		PlacementConfirmed?.Invoke();
 	}
 
@@ -478,6 +500,57 @@ public partial class Gamescreen : Node
 		_activePlacementShip = null;
 		_fleetOverview?.SetSelectedShip(null, _playerFleet);
 		RefreshPlayerPlacementVisuals();
+	}
+
+	private void HandleOpponentCellLeftClick(int x, int y)
+	{
+		if (_gameController == null || _game == null || _playerFleet == null || _opponentFleet == null)
+		{
+			return;
+		}
+
+		TurnTransitionResult? result = _gameController.HandlePlayerAttack(x, y);
+		if (result == null)
+		{
+			return;
+		}
+
+		SyncCombatHudAndBoard();
+
+		if (!_game.IsFinished && _game.CurrentAttacker == BoardSide.Opponent)
+		{
+			RunAiTurnIfNeeded();
+		}
+	}
+
+	private void RunAiTurnIfNeeded()
+	{
+		if (_gameController == null || _game == null || _playerFleet == null || _opponentFleet == null)
+		{
+			return;
+		}
+
+		while (!_game.IsFinished && _game.CurrentAttacker == BoardSide.Opponent)
+		{
+			_gameController.ExecuteAiTurn();
+			SyncCombatHudAndBoard();
+		}
+	}
+
+	private void SyncCombatHudAndBoard()
+	{
+		if (_game == null || _playerFleet == null || _opponentFleet == null)
+		{
+			return;
+		}
+
+		UpdateSunkShips(_playerFleet, _opponentFleet);
+		UpdateRound(_game.CurrentRound);
+
+		if (_game.CurrentAttacker.HasValue)
+		{
+			UpdateActiveTurn(_game.CurrentAttacker.Value);
+		}
 	}
 
 	private void HandlePlayerCellLeftClick(int x, int y)
@@ -946,6 +1019,10 @@ public partial class Gamescreen : Node
 				if (side == BoardSide.Player)
 				{
 					HandlePlayerCellLeftClick(tileX, tileY);
+				}
+				else if (side == BoardSide.Opponent)
+				{
+					HandleOpponentCellLeftClick(tileX, tileY);
 				}
 
 				TileClicked?.Invoke(side, tileX, tileY);

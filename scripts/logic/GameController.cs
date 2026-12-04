@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using SopraVersenken.Model;
 
 namespace SopraVersenken.Logic;
@@ -40,9 +41,14 @@ public class GameController
     public VictoryChecker VictoryChecker { get; }
 
     /// <summary>
-    /// Gets the optional AI controller used for automated AI decisions.
+    /// Gets the AI controller used for automated AI placement and target selection.
     /// </summary>
-    public AIController? AiController { get; }
+    public AIController AiController { get; }
+
+    /// <summary>
+    /// Gets the AI's permitted observation knowledge base.
+    /// </summary>
+    public AIKnowledge AiKnowledge { get; }
 
     /// <summary>
     /// Initializes a new <see cref="GameController"/> for the given match and logic managers.
@@ -66,7 +72,8 @@ public class GameController
         AttackManager = attackManager ?? new AttackManager(game.Board, game.PlayerFleet, game.OpponentFleet);
         VictoryChecker = victoryChecker ?? new VictoryChecker();
         FlowManager = flowManager ?? new GameFlowManager(victoryChecker: VictoryChecker);
-        AiController = aiController;
+        AiController = aiController ?? new AIController();
+        AiKnowledge = new AIKnowledge(game.Config, game.FirstParty);
     }
 
     /// <summary>
@@ -83,7 +90,9 @@ public class GameController
     /// <returns>The randomly selected starting <see cref="BoardSide"/>.</returns>
     public BoardSide ConfirmPlacementAndStartAttack()
     {
-        return FlowManager.StartAttackPhase(Game, PlayerPlacementManager, AiPlacementManager);
+        BoardSide startingParty = FlowManager.StartAttackPhase(Game, PlayerPlacementManager, AiPlacementManager);
+        AiKnowledge.SetFirstParty(startingParty);
+        return startingParty;
     }
 
     /// <summary>
@@ -138,12 +147,61 @@ public class GameController
             return null;
         }
 
+        AiKnowledge.RecordAttackOutcome(outcome);
+
         bool isPlayerDefeated = VictoryChecker.GetWinner(Game) == BoardSide.Opponent;
         return FlowManager.TurnManager.ProcessAttackResult(
             Game,
             BoardSide.Opponent,
             outcome,
             isPlayerDefeated);
+    }
+
+    /// <summary>
+    /// Selects the AI's next target using only <see cref="AiKnowledge"/> and executes a single regular attack.
+    /// </summary>
+    /// <returns>The evaluated <see cref="TurnTransitionResult"/>, or <c>null</c> if the AI cannot attack.</returns>
+    public TurnTransitionResult? ExecuteSingleAiAttack()
+    {
+        if (!VictoryChecker.CanExecuteAttack(Game) || Game.CurrentAttacker != BoardSide.Opponent)
+        {
+            return null;
+        }
+
+        if (!AiKnowledge.HasUnattackedTiles())
+        {
+            return null;
+        }
+
+        (int x, int y) = AiController.SelectTarget(AiKnowledge);
+        return ExecuteAiAttack(x, y);
+    }
+
+    /// <summary>
+    /// Executes the AI's complete regular turn (attacking again on hits until a miss or victory).
+    /// </summary>
+    /// <returns>All attack transition results executed during this AI turn.</returns>
+    public IReadOnlyList<TurnTransitionResult> ExecuteAiTurn()
+    {
+        List<TurnTransitionResult> results = new();
+
+        while (VictoryChecker.CanExecuteAttack(Game) && Game.CurrentAttacker == BoardSide.Opponent)
+        {
+            TurnTransitionResult? step = ExecuteSingleAiAttack();
+            if (step == null)
+            {
+                break;
+            }
+
+            results.Add(step);
+
+            if (!step.GrantsExtraTurn || step.IsMatchFinished)
+            {
+                break;
+            }
+        }
+
+        return results;
     }
 
     /// <summary>
