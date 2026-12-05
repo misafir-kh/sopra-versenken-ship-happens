@@ -1,0 +1,71 @@
+[gd_scene format=3 uid="uid://ruq16kuld4j0"]
+
+[ext_resource type="Script" uid="uid://dqxu3tylih48t" path="res://scripts/ui/HelpScreen.cs" id="1_help"]
+
+[node name="HelpScreen" type="Control" unique_id=1819630485]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_help")
+
+[node name="DimBackground" type="ColorRect" parent="." unique_id=950565273]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.05, 0.08, 0.14, 0.88)
+
+[node name="CenterPanel" type="PanelContainer" parent="." unique_id=1831704421]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -520.0
+offset_top = -360.0
+offset_right = 520.0
+offset_bottom = 360.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="CenterPanel" unique_id=850203081]
+layout_mode = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 24
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterPanel/MarginContainer" unique_id=778072844]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="TitleLabel" type="Label" parent="CenterPanel/MarginContainer/VBoxContainer" unique_id=1042179427]
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "Help & Game Rules – Sopra Versenken: Ship Happens"
+horizontal_alignment = 1
+
+[node name="RulesScroll" type="ScrollContainer" parent="CenterPanel/MarginContainer/VBoxContainer" unique_id=157273998]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="RulesText" type="RichTextLabel" parent="CenterPanel/MarginContainer/VBoxContainer/RulesScroll" unique_id=1256429032]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/normal_font_size = 18
+theme_override_font_sizes/bold_font_size = 20
+bbcode_enabled = true
+
+[node name="CloseButton" type="Button" parent="CenterPanel/MarginContainer/VBoxContainer" unique_id=1185571456]
+custom_minimum_size = Vector2(200, 48)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 20
+text = "Close"

@@ -1,13 +1,28 @@
 [gd_scene format=3 uid="uid://0dh45cdt0tfe"]
 
+[ext_resource type="Script" uid="uid://b7up1kvrju6mk" path="res://scripts/ui/Gamescreen.cs" id="1_mimqk"]
 [ext_resource type="Texture2D" uid="uid://clboqv1l4t8yc" path="res://assets/textures/background_game.png" id="1_x6pp6"]
 [ext_resource type="FontFile" uid="uid://py3nvfrgvqsw" path="res://assets/fonts/Freckle_Face/FreckleFace-Regular.ttf" id="2_mbsww"]
 [ext_resource type="Script" uid="uid://dripomx316hdg" path="res://scripts/SceneChanger.gd" id="3_mbsww"]
-[ext_resource type="Texture2D" uid="uid://pc3cerbaxf3t" path="res://assets/textures/ship.png" id="4_6bqx1"]
+[ext_resource type="Script" uid="uid://ui8tlcd0jhgb" path="res://scripts/ui/HelpButton.cs" id="5_help"]
+[ext_resource type="Script" uid="uid://vj1guu8lv630" path="res://scripts/ui/FleetOverview.cs" id="7_k88dh"]
+[ext_resource type="Script" uid="uid://xb7cjxcfusw2" path="res://scripts/ui/GameStatusHud.cs" id="7_ph4e5"]
 
-[node name="Node2D" type="Node2D" unique_id=1393648572]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_k88dh"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_ph4e5"]
+
+[node name="Gamescreen" type="Control" unique_id=1366338808]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_mimqk")
 
 [node name="TextureRect" type="TextureRect" parent="." unique_id=796448300]
+layout_mode = 0
 offset_right = 1920.0
 offset_bottom = 1080.0
 size_flags_horizontal = 0
@@ -17,20 +32,121 @@ texture = ExtResource("1_x6pp6")
 layout_mode = 1
 offset_left = 32.0
 offset_top = 32.0
-offset_right = 397.0
+offset_right = 232.0
 offset_bottom = 126.0
 theme_override_fonts/font = ExtResource("2_mbsww")
 theme_override_font_sizes/font_size = 40
-text = "Return to Start Screen"
+text = "Quit"
 script = ExtResource("3_mbsww")
 target_scene = "uid://p3pc6sawqu1s"
 
-[node name="Sprite2D" type="Sprite2D" parent="TextureRect" unique_id=416940982]
-position = Vector2(969, 570.75)
-scale = Vector2(1.5588236, 1.5347826)
-texture = ExtResource("4_6bqx1")
+[node name="ButtonSave" type="Button" parent="TextureRect"]
+layout_mode = 1
+offset_left = 1430.0
+offset_top = 32.0
+offset_right = 1668.0
+offset_bottom = 126.0
+theme_override_fonts/font = ExtResource("2_mbsww")
+theme_override_font_sizes/font_size = 40
+text = "Save"
 
-[node name="Sprite2D2" type="Sprite2D" parent="TextureRect" unique_id=957383546]
-position = Vector2(533, 580.00006)
-scale = Vector2(3.470588, 2.506522)
-texture = ExtResource("4_6bqx1")
+[node name="ButtonHelp" type="Button" parent="TextureRect" unique_id=1057356820]
+layout_mode = 1
+offset_left = 1688.0
+offset_top = 32.0
+offset_right = 1888.0
+offset_bottom = 126.0
+theme_override_fonts/font = ExtResource("2_mbsww")
+theme_override_font_sizes/font_size = 40
+text = "Help"
+script = ExtResource("5_help")
+
+[node name="OpponentGrid" type="GridContainer" parent="TextureRect" unique_id=1589576170]
+layout_mode = 0
+offset_left = 541.5
+offset_top = 120.0
+offset_right = 581.5
+offset_bottom = 160.0
+theme_override_constants/h_separation = 3
+theme_override_constants/v_separation = 3
+columns = 10
+
+[node name="PlayerGrid" type="GridContainer" parent="TextureRect" unique_id=289446218]
+layout_mode = 0
+offset_left = 541.5
+offset_top = 563.0
+offset_right = 581.5
+offset_bottom = 603.0
+theme_override_constants/h_separation = 3
+theme_override_constants/v_separation = 3
+columns = 10
+
+[node name="GameStatusHud" type="PanelContainer" parent="." unique_id=400265559]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 208.0
+offset_right = 373.0
+offset_bottom = 763.0
+theme_override_styles/panel = SubResource("StyleBoxEmpty_k88dh")
+script = ExtResource("7_ph4e5")
+
+[node name="StatusList" type="VBoxContainer" parent="GameStatusHud" unique_id=1993058162]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TitleLabel" type="Label" parent="GameStatusHud/StatusList" unique_id=776297083]
+layout_mode = 2
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("2_mbsww")
+theme_override_font_sizes/font_size = 25
+
+[node name="PhaseLabel" type="Label" parent="GameStatusHud/StatusList" unique_id=1701951250]
+layout_mode = 2
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("2_mbsww")
+theme_override_font_sizes/font_size = 25
+
+[node name="RoundLabel" type="Label" parent="GameStatusHud/StatusList" unique_id=1367864348]
+layout_mode = 2
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("2_mbsww")
+theme_override_font_sizes/font_size = 25
+
+[node name="TurnLabel" type="Label" parent="GameStatusHud/StatusList" unique_id=1425930197]
+layout_mode = 2
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("2_mbsww")
+theme_override_font_sizes/font_size = 25
+
+[node name="PlayerSunkLabel" type="Label" parent="GameStatusHud/StatusList" unique_id=1687254850]
+layout_mode = 2
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("2_mbsww")
+theme_override_font_sizes/font_size = 25
+
+[node name="AiSunkLabel" type="Label" parent="GameStatusHud/StatusList" unique_id=989491234]
+layout_mode = 2
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("2_mbsww")
+theme_override_font_sizes/font_size = 25
+
+[node name="FleetOverview" type="PanelContainer" parent="." unique_id=231352125]
+layout_mode = 0
+offset_left = 1430.0
+offset_top = 175.0
+offset_right = 1880.0
+offset_bottom = 1015.0
+theme_override_styles/panel = SubResource("StyleBoxEmpty_ph4e5")
+script = ExtResource("7_k88dh")
+
+[node name="OverviewList" type="VBoxContainer" parent="FleetOverview" unique_id=180748088]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="FleetOverview/OverviewList" unique_id=838174516]
+layout_mode = 2
+
+[node name="ModeSubtitleLabel" type="Label" parent="FleetOverview/OverviewList" unique_id=1249020454]
+layout_mode = 2
+
+[node name="ShipsContainer" type="VBoxContainer" parent="FleetOverview/OverviewList" unique_id=2062289921]
+layout_mode = 2

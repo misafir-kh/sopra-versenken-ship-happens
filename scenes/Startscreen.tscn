@@ -4,6 +4,7 @@
 [ext_resource type="FontFile" uid="uid://py3nvfrgvqsw" path="res://assets/fonts/Freckle_Face/FreckleFace-Regular.ttf" id="2_ewloe"]
 [ext_resource type="Script" uid="uid://dripomx316hdg" path="res://scripts/SceneChanger.gd" id="3_lfjiv"]
 [ext_resource type="Script" uid="uid://dbsu0qalesuun" path="res://scripts/button_exit.gd" id="4_ewloe"]
+[ext_resource type="Script" path="res://scripts/ui/HelpButton.cs" id="5_help"]
 
 [node name="Node2D" type="Node2D" unique_id=1420462544]
 
@@ -63,3 +64,14 @@ grow_horizontal = 2
 theme_override_fonts/font = ExtResource("2_ewloe")
 theme_override_font_sizes/font_size = 150
 text = "Sopra Versenken"
+
+[node name="ButtonHelp" type="Button" parent="TextureRect"]
+layout_mode = 1
+offset_left = 1688.0
+offset_top = 32.0
+offset_right = 1888.0
+offset_bottom = 126.0
+theme_override_fonts/font = ExtResource("2_ewloe")
+theme_override_font_sizes/font_size = 40
+text = "Help"
+script = ExtResource("5_help")
