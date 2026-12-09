@@ -5,8 +5,10 @@
 [ext_resource type="Script" uid="uid://bl5k7ry3oemlp" path="res://scripts/ui/SceneChanger.cs" id="3_ewloe"]
 [ext_resource type="Script" uid="uid://dmym14cjc6ev1" path="res://scripts/ui/ExitButton.cs" id="4_lfjiv"]
 [ext_resource type="Script" uid="uid://ui8tlcd0jhgb" path="res://scripts/ui/HelpButton.cs" id="5_help"]
+[ext_resource type="Script" path="res://scripts/ui/Startscreen.cs" id="6_start"]
 
 [node name="Node2D" type="Node2D" unique_id=1420462544]
+script = ExtResource("6_start")
 
 [node name="TextureRect" type="TextureRect" parent="." unique_id=1041543940]
 offset_right = 1920.0
@@ -21,17 +23,34 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -469.5
-offset_top = 30.0
-offset_right = 469.5
-offset_bottom = 190.0
+offset_left = -360.0
+offset_top = -60.0
+offset_right = 360.0
+offset_bottom = 55.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_fonts/font = ExtResource("2_ewloe")
-theme_override_font_sizes/font_size = 120
+theme_override_font_sizes/font_size = 90
 text = "New Game"
 script = ExtResource("3_ewloe")
 TargetScene = "uid://0dh45cdt0tfe"
+
+[node name="ButtonLoad" type="Button" parent="TextureRect" unique_id=741852963]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -360.0
+offset_top = 80.0
+offset_right = 360.0
+offset_bottom = 195.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_fonts/font = ExtResource("2_ewloe")
+theme_override_font_sizes/font_size = 90
+text = "Load"
 
 [node name="ButtonExit" type="Button" parent="TextureRect" unique_id=1039844236]
 layout_mode = 1
@@ -40,14 +59,14 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -222.5
-offset_top = 230.0
-offset_right = 222.5
-offset_bottom = 390.0
+offset_left = -360.0
+offset_top = 220.0
+offset_right = 360.0
+offset_bottom = 335.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_fonts/font = ExtResource("2_ewloe")
-theme_override_font_sizes/font_size = 120
+theme_override_font_sizes/font_size = 90
 text = "Exit"
 script = ExtResource("4_lfjiv")
 
@@ -57,9 +76,9 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -534.5
-offset_top = 320.0
+offset_top = 250.0
 offset_right = 534.5
-offset_bottom = 505.0
+offset_bottom = 435.0
 grow_horizontal = 2
 theme_override_fonts/font = ExtResource("2_ewloe")
 theme_override_font_sizes/font_size = 150
