@@ -70,8 +70,11 @@ public partial class Gamescreen : Node
 	private Control[,]? _playerCells;
 	private readonly List<TextureRect> _activeFireSprites = new();
 	private Timer? _fireAnimationTimer;
+	private const double AiShotDelaySeconds = 0.99;
+
 	private bool _useAlternateFireFrame;
 	private bool _resultTransitionScheduled;
+	private bool _isAiTurnRunning;
 
 	/// <summary>
 	/// Raised when the player left-clicks a specific tile cell on either board half.
@@ -506,7 +509,7 @@ public partial class Gamescreen : Node
 
 	private void HandleOpponentCellLeftClick(int x, int y)
 	{
-		if (_gameController == null || _game == null || _playerFleet == null || _opponentFleet == null)
+		if (_isAiTurnRunning || _gameController == null || _game == null || _playerFleet == null || _opponentFleet == null)
 		{
 			return;
 		}
@@ -525,17 +528,32 @@ public partial class Gamescreen : Node
 		}
 	}
 
-	private void RunAiTurnIfNeeded()
+	private async void RunAiTurnIfNeeded()
 	{
-		if (_gameController == null || _game == null || _playerFleet == null || _opponentFleet == null)
+		if (_isAiTurnRunning || _gameController == null || _game == null || _playerFleet == null || _opponentFleet == null)
 		{
 			return;
 		}
 
-		while (!_game.IsFinished && _game.CurrentAttacker == BoardSide.Opponent)
+		_isAiTurnRunning = true;
+		try
 		{
-			_gameController.ExecuteAiTurn();
-			SyncCombatHudAndBoard();
+			while (IsInsideTree() && !_game.IsFinished && _game.CurrentAttacker == BoardSide.Opponent)
+			{
+				await ToSignal(GetTree().CreateTimer(AiShotDelaySeconds), SceneTreeTimer.SignalName.Timeout);
+
+				if (!IsInsideTree() || _game.IsFinished || _game.CurrentAttacker != BoardSide.Opponent)
+				{
+					break;
+				}
+
+				_gameController.ExecuteSingleAiAttack();
+				SyncCombatHudAndBoard();
+			}
+		}
+		finally
+		{
+			_isAiTurnRunning = false;
 		}
 	}
 

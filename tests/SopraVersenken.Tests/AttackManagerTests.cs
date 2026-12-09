@@ -6,9 +6,9 @@ using Xunit;
 
 namespace SopraVersenken.Tests;
 
-public class CombatAndVictoryTests
+public class AttackManagerTests
 {
-    private static (Game Game, AttackManager AttackManager, Ship PlayerShip, Ship OpponentShip) CreateTwoShipMatch()
+    private static (Game Game, AttackManager AttackManager, Ship OpponentShip) CreateCombatMatch()
     {
         GameConfig config = new()
         {
@@ -36,14 +36,14 @@ public class CombatAndVictoryTests
         game.StartAttackPhase(BoardSide.Player);
 
         AttackManager attackManager = new(board, playerFleet, opponentFleet);
-        return (game, attackManager, playerShip, opponentShip);
+        return (game, attackManager, opponentShip);
     }
 
     [Fact]
     public void ExecuteAttack_OnEmptyWaterTile_RegistersMiss()
     {
         // Arrange
-        (Game game, AttackManager attackManager, _, _) = CreateTwoShipMatch();
+        (Game game, AttackManager attackManager, _) = CreateCombatMatch();
 
         // Act
         AttackOutcome outcome = attackManager.ExecuteAttack(BoardSide.Player, x: 0, y: 0);
@@ -58,7 +58,7 @@ public class CombatAndVictoryTests
     public void ExecuteAttack_FirstHitOnMultiTileShip_RegistersHitWithoutSinking()
     {
         // Arrange: opponent ship occupies (3, 2) and (4, 2)
-        (Game game, AttackManager attackManager, _, Ship opponentShip) = CreateTwoShipMatch();
+        (Game game, AttackManager attackManager, Ship opponentShip) = CreateCombatMatch();
 
         // Act
         AttackOutcome outcome = attackManager.ExecuteAttack(BoardSide.Player, x: 3, y: 2);
@@ -75,7 +75,7 @@ public class CombatAndVictoryTests
     public void ExecuteAttack_FinalHitOnRemainingShipTile_SinksShipCompletely()
     {
         // Arrange: opponent ship occupies (3, 2) and (4, 2)
-        (_, AttackManager attackManager, _, Ship opponentShip) = CreateTwoShipMatch();
+        (_, AttackManager attackManager, Ship opponentShip) = CreateCombatMatch();
         attackManager.ExecuteAttack(BoardSide.Player, x: 3, y: 2);
 
         // Act
@@ -86,28 +86,5 @@ public class CombatAndVictoryTests
         Assert.True(finalOutcome.IsShipSunk);
         Assert.True(finalOutcome.IsNewlySunk);
         Assert.True(opponentShip.IsSunk());
-    }
-
-    [Fact]
-    public void EvaluateAndFinishIfVictory_AllOpponentShipsSunk_DeclaresPlayerWinnerAndLocksMatch()
-    {
-        // Arrange
-        (Game game, AttackManager attackManager, _, _) = CreateTwoShipMatch();
-        VictoryChecker victoryChecker = new();
-
-        attackManager.ExecuteAttack(BoardSide.Player, x: 3, y: 2);
-        Assert.False(victoryChecker.CheckVictory(game));
-
-        attackManager.ExecuteAttack(BoardSide.Player, x: 4, y: 2);
-
-        // Act
-        bool matchFinished = victoryChecker.EvaluateAndFinishIfVictory(game);
-
-        // Assert
-        Assert.True(matchFinished);
-        Assert.True(game.IsFinished);
-        Assert.Equal(GamePhase.Finished, game.CurrentPhase);
-        Assert.Equal(BoardSide.Player, game.Winner);
-        Assert.False(victoryChecker.CanExecuteAttack(game));
     }
 }
