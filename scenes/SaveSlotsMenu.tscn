@@ -1,0 +1,314 @@
+[gd_scene format=3 uid="uid://cbijaac14rhqi"]
+
+[ext_resource type="FontFile" uid="uid://py3nvfrgvqsw" path="res://assets/fonts/Freckle_Face/FreckleFace-Regular.ttf" id="1_font"]
+[ext_resource type="Script" uid="uid://cm0im2wvyiuix" path="res://scripts/ui/SaveSlotsMenu.cs" id="2_script"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_main"]
+bg_color = Color(0.05, 0.13, 0.24, 0.96)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.9, 0.73, 0.3, 0.95)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slot"]
+bg_color = Color(0.1, 0.19, 0.32, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.45, 0.62, 0.8, 0.85)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_preview"]
+bg_color = Color(0.04, 0.08, 0.15, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.35, 0.5, 0.68, 0.85)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="SaveSlotsMenu" type="Control" unique_id=991534741]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_script")
+
+[node name="DimBackground" type="ColorRect" parent="." unique_id=996439427]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.05, 0.08, 0.14, 0.88)
+
+[node name="CenterPanel" type="PanelContainer" parent="." unique_id=492981555]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -540.0
+offset_top = -390.0
+offset_right = 540.0
+offset_bottom = 390.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_main")
+
+[node name="MarginContainer" type="MarginContainer" parent="CenterPanel" unique_id=1426659905]
+layout_mode = 2
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_right = 36
+theme_override_constants/margin_bottom = 28
+
+[node name="MainVBox" type="VBoxContainer" parent="CenterPanel/MarginContainer" unique_id=1417408682]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="TitleLabel" type="Label" parent="CenterPanel/MarginContainer/MainVBox" unique_id=1678263858]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.28, 1)
+theme_override_fonts/font = ExtResource("1_font")
+theme_override_font_sizes/font_size = 54
+text = "Save Slots"
+horizontal_alignment = 1
+
+[node name="SubtitleLabel" type="Label" parent="CenterPanel/MarginContainer/MainVBox" unique_id=1803193439]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.9, 0.97, 1)
+theme_override_font_sizes/font_size = 20
+text = "Select one of the three save slots to load or delete a saved match."
+horizontal_alignment = 1
+
+[node name="SlotsContainer" type="VBoxContainer" parent="CenterPanel/MarginContainer/MainVBox" unique_id=1440934674]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="Slot1Panel" type="PanelContainer" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer" unique_id=1698088971]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_slot")
+
+[node name="MarginContainer" type="MarginContainer" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer/Slot1Panel" unique_id=1326015106]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 12
+
+[node name="HBoxContainer" type="HBoxContainer" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer/Slot1Panel/MarginContainer" unique_id=319781128]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Slot1PreviewFrame" type="PanelContainer" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer/Slot1Panel/MarginContainer/HBoxContainer" unique_id=1638461153]
+custom_minimum_size = Vector2(164, 94)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_preview")
+
+[node name="Slot1PreviewImage" type="TextureRect" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer/Slot1Panel/MarginContainer/HBoxContainer/Slot1PreviewFrame" unique_id=1081382115]
+visible = false
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot1PreviewPlaceholder" type="Label" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer/Slot1Panel/MarginContainer/HBoxContainer/Slot1PreviewFrame" unique_id=1744813837]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.72, 0.85, 1)
+theme_override_font_sizes/font_size = 16
+text = "No Preview"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="InfoVBox" type="VBoxContainer" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer/Slot1Panel/MarginContainer/HBoxContainer" unique_id=278086532]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="Slot1TitleLabel" type="Label" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer/Slot1Panel/MarginContainer/HBoxContainer/InfoVBox" unique_id=1297252033]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("1_font")
+theme_override_font_sizes/font_size = 38
+text = "Empty"
+autowrap_mode = 3
+
+[node name="Slot1LoadButton" type="Button" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer/Slot1Panel/MarginContainer/HBoxContainer" unique_id=1264716313]
+custom_minimum_size = Vector2(140, 52)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_fonts/font = ExtResource("1_font")
+theme_override_font_sizes/font_size = 28
+text = "Load"
+
+[node name="Slot1DeleteButton" type="Button" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer/Slot1Panel/MarginContainer/HBoxContainer" unique_id=1088740766]
+custom_minimum_size = Vector2(140, 52)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_fonts/font = ExtResource("1_font")
+theme_override_font_sizes/font_size = 28
+text = "Delete"
+
+[node name="Slot2Panel" type="PanelContainer" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer" unique_id=2079929956]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_slot")
+
+[node name="MarginContainer" type="MarginContainer" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer/Slot2Panel" unique_id=285704684]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 12
+
+[node name="HBoxContainer" type="HBoxContainer" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer/Slot2Panel/MarginContainer" unique_id=2083134850]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Slot2PreviewFrame" type="PanelContainer" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer/Slot2Panel/MarginContainer/HBoxContainer" unique_id=2119446387]
+custom_minimum_size = Vector2(164, 94)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_preview")
+
+[node name="Slot2PreviewImage" type="TextureRect" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer/Slot2Panel/MarginContainer/HBoxContainer/Slot2PreviewFrame" unique_id=1211245891]
+visible = false
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot2PreviewPlaceholder" type="Label" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer/Slot2Panel/MarginContainer/HBoxContainer/Slot2PreviewFrame" unique_id=672414673]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.72, 0.85, 1)
+theme_override_font_sizes/font_size = 16
+text = "No Preview"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="InfoVBox" type="VBoxContainer" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer/Slot2Panel/MarginContainer/HBoxContainer" unique_id=228675024]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="Slot2TitleLabel" type="Label" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer/Slot2Panel/MarginContainer/HBoxContainer/InfoVBox" unique_id=2016095980]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("1_font")
+theme_override_font_sizes/font_size = 38
+text = "Empty"
+autowrap_mode = 3
+
+[node name="Slot2LoadButton" type="Button" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer/Slot2Panel/MarginContainer/HBoxContainer" unique_id=670274696]
+custom_minimum_size = Vector2(140, 52)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_fonts/font = ExtResource("1_font")
+theme_override_font_sizes/font_size = 28
+text = "Load"
+
+[node name="Slot2DeleteButton" type="Button" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer/Slot2Panel/MarginContainer/HBoxContainer" unique_id=1916922359]
+custom_minimum_size = Vector2(140, 52)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_fonts/font = ExtResource("1_font")
+theme_override_font_sizes/font_size = 28
+text = "Delete"
+
+[node name="Slot3Panel" type="PanelContainer" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer" unique_id=1048184460]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_slot")
+
+[node name="MarginContainer" type="MarginContainer" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer/Slot3Panel" unique_id=814207266]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 12
+
+[node name="HBoxContainer" type="HBoxContainer" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer/Slot3Panel/MarginContainer" unique_id=1036052981]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Slot3PreviewFrame" type="PanelContainer" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer/Slot3Panel/MarginContainer/HBoxContainer" unique_id=2055916804]
+custom_minimum_size = Vector2(164, 94)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_preview")
+
+[node name="Slot3PreviewImage" type="TextureRect" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer/Slot3Panel/MarginContainer/HBoxContainer/Slot3PreviewFrame" unique_id=523673725]
+visible = false
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot3PreviewPlaceholder" type="Label" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer/Slot3Panel/MarginContainer/HBoxContainer/Slot3PreviewFrame" unique_id=39535179]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.72, 0.85, 1)
+theme_override_font_sizes/font_size = 16
+text = "No Preview"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="InfoVBox" type="VBoxContainer" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer/Slot3Panel/MarginContainer/HBoxContainer" unique_id=551574590]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="Slot3TitleLabel" type="Label" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer/Slot3Panel/MarginContainer/HBoxContainer/InfoVBox" unique_id=299893114]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("1_font")
+theme_override_font_sizes/font_size = 38
+text = "Empty"
+autowrap_mode = 3
+
+[node name="Slot3LoadButton" type="Button" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer/Slot3Panel/MarginContainer/HBoxContainer" unique_id=752272941]
+custom_minimum_size = Vector2(140, 52)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_fonts/font = ExtResource("1_font")
+theme_override_font_sizes/font_size = 28
+text = "Load"
+
+[node name="Slot3DeleteButton" type="Button" parent="CenterPanel/MarginContainer/MainVBox/SlotsContainer/Slot3Panel/MarginContainer/HBoxContainer" unique_id=441510903]
+custom_minimum_size = Vector2(140, 52)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_fonts/font = ExtResource("1_font")
+theme_override_font_sizes/font_size = 28
+text = "Delete"
+
+[node name="FeedbackLabel" type="Label" parent="CenterPanel/MarginContainer/MainVBox" unique_id=1537021789]
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.42, 1)
+theme_override_font_sizes/font_size = 19
+horizontal_alignment = 1
+
+[node name="BackButton" type="Button" parent="CenterPanel/MarginContainer/MainVBox" unique_id=2146860661]
+custom_minimum_size = Vector2(240, 54)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_fonts/font = ExtResource("1_font")
+theme_override_font_sizes/font_size = 32
+text = "Back"
