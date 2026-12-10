@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -78,6 +79,7 @@ public partial class Gamescreen : Node
 	private bool _useAlternateFireFrame;
 	private bool _resultTransitionScheduled;
 	private bool _isAiTurnRunning;
+        private bool _isRoundTransitionRunning;
 
         private static LoadedGameState? _pendingLoadedState;
 
@@ -688,7 +690,7 @@ public partial class Gamescreen : Node
 	/// <summary>
 	/// Finalizes the player's ship placement and starts the attack phase (executing the AI's opening turn if selected).
 	/// </summary>
-	private void OnConfirmPlacementButtonPressed()
+        private async void OnConfirmPlacementButtonPressed()
 	{
 		if (_playerPlacementManager == null ||
 			_playerPlacementManager.IsConfirmed ||
@@ -716,10 +718,12 @@ public partial class Gamescreen : Node
 			SetAttackPhase(_game.CurrentRound, startingParty, _playerFleet, _opponentFleet);
 			PlacementConfirmed?.Invoke();
 
-			if (startingParty == BoardSide.Opponent)
-			{
-				RunAiTurnIfNeeded();
-			}
+                        await ProcessRoundStartLightningAsync();
+
+                        if (IsInsideTree() && !_game.IsFinished && _game.CurrentAttacker == BoardSide.Opponent)
+                        {
+                                RunAiTurnIfNeeded();
+                        }
 
 			return;
 		}
@@ -757,9 +761,9 @@ public partial class Gamescreen : Node
 		RefreshPlayerPlacementVisuals();
 	}
 
-	private void HandleOpponentCellLeftClick(int x, int y)
-	{
-		if (_isAiTurnRunning || _gameController == null || _game == null || _playerFleet == null || _opponentFleet == null)
+        private async void HandleOpponentCellLeftClick(int x, int y)
+        {
+                if (_isAiTurnRunning || _isRoundTransitionRunning || _gameController == null || _game == null || _playerFleet == null || _opponentFleet == null)
 		{
 			return;
 		}
@@ -772,10 +776,15 @@ public partial class Gamescreen : Node
 
 		SyncCombatHudAndBoard();
 
-		if (!_game.IsFinished && _game.CurrentAttacker == BoardSide.Opponent)
-		{
-			RunAiTurnIfNeeded();
-		}
+                if (!_game.IsFinished && result.RoundAdvanced)
+                {
+                        await ProcessRoundStartLightningAsync();
+                }
+
+                if (IsInsideTree() && !_game.IsFinished && _game.CurrentAttacker == BoardSide.Opponent)
+                {
+                        RunAiTurnIfNeeded();
+                }
 	}
 
 	private async void RunAiTurnIfNeeded()
@@ -797,8 +806,13 @@ public partial class Gamescreen : Node
 					break;
 				}
 
-				_gameController.ExecuteSingleAiAttack();
-				SyncCombatHudAndBoard();
+				TurnTransitionResult? step = _gameController.ExecuteSingleAiAttack();
+                                SyncCombatHudAndBoard();
+
+                                if (step != null && !step.IsMatchFinished && step.RoundAdvanced)
+                                {
+                                        await ProcessRoundStartLightningAsync();
+                                }
 			}
 		}
 		finally
@@ -806,6 +820,39 @@ public partial class Gamescreen : Node
 			_isAiTurnRunning = false;
 		}
 	}
+
+
+        private async Task ProcessRoundStartLightningAsync()
+        {
+                if (_isRoundTransitionRunning || _gameController == null || _game == null)
+                {
+                        return;
+                }
+
+                _isRoundTransitionRunning = true;
+                try
+                {
+                        RoundLightningExecutionResult execution = await _gameController.ProcessRoundStartLightningAsync();
+                        if (!IsInsideTree())
+                        {
+                                return;
+                        }
+
+                        if (execution.ServerResult.WasAttempted)
+                        {
+                                SyncCombatHudAndBoard();
+                                string? statusMessage = execution.BuildStatusMessage();
+                                if (!string.IsNullOrWhiteSpace(statusMessage))
+                                {
+                                        ShowTemporaryStatusMessage(statusMessage);
+                                }
+                        }
+                }
+                finally
+                {
+                        _isRoundTransitionRunning = false;
+                }
+        }
 
 	private void SyncCombatHudAndBoard()
 	{

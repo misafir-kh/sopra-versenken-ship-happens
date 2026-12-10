@@ -110,6 +110,67 @@ public class GameFlowManager
     }
 
     /// <summary>
+    /// Queries lightning events for the current round, automatically executes any granted strikes
+    /// on the affected board halves, updates match statistics and AI observations, and evaluates victory.
+    /// </summary>
+    public async Task<RoundLightningExecutionResult> ProcessRoundStartLightningAsync(
+        Game game,
+        AttackManager attackManager,
+        AIKnowledge? aiKnowledge = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        ArgumentNullException.ThrowIfNull(attackManager);
+
+        if (game.CurrentPhase != GamePhase.Attack || game.IsFinished)
+        {
+            return RoundLightningExecutionResult.Skipped(game.CurrentRound);
+        }
+
+        RoundLightningResult serverResult = await RequestLightningEventsForCurrentRoundAsync(
+                game,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        MultiAttackOutcome? playerStrikeOutcome = null;
+        MultiAttackOutcome? aiStrikeOutcome = null;
+
+        if (serverResult.PlayerEvent.IsStrike)
+        {
+            playerStrikeOutcome = attackManager.ExecuteLightningStrike(serverResult.PlayerEvent);
+            game.PlayerLightningStrikes++;
+
+            if (aiKnowledge != null)
+            {
+                foreach (AttackOutcome tileOutcome in playerStrikeOutcome.TileOutcomes)
+                {
+                    aiKnowledge.RecordAttack(
+                        tileOutcome.TargetTile.X,
+                        tileOutcome.TargetTile.Y,
+                        tileOutcome.IsHit,
+                        tileOutcome.IsNewlySunk,
+                        tileOutcome.IsNewlySunk ? tileOutcome.HitShip?.Type : null);
+                }
+            }
+        }
+
+        if (serverResult.AiEvent.IsStrike)
+        {
+            aiStrikeOutcome = attackManager.ExecuteLightningStrike(serverResult.AiEvent);
+            game.AiLightningStrikes++;
+        }
+
+        bool isMatchFinished = VictoryChecker.EvaluateAndFinishIfVictory(game);
+        return new RoundLightningExecutionResult(
+            game.CurrentRound,
+            serverResult,
+            playerStrikeOutcome,
+            aiStrikeOutcome,
+            isMatchFinished,
+            game.Winner);
+    }
+
+    /// <summary>
     /// Evaluates victory conditions on <paramref name="game"/> and finishes the match if a fleet is completely sunk.
     /// </summary>
     public bool EvaluateVictory(Game game)

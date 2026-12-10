@@ -59,6 +59,11 @@ public class GameController
     public RoundLightningResult? LastRoundLightningResult { get; private set; }
 
     /// <summary>
+    /// Gets the most recently executed round-start lightning evaluation, if any.
+    /// </summary>
+    public RoundLightningExecutionResult? LastRoundLightningExecution { get; private set; }
+
+    /// <summary>
     /// Initializes a new <see cref="GameController"/> for the given match and logic managers.
     /// </summary>
     public GameController(
@@ -117,6 +122,22 @@ public class GameController
 
         LastRoundLightningResult = result;
         return result;
+    }
+
+    /// <summary>
+    /// Requests and executes round-start lightning events for both participants, updates statistics
+    /// and <see cref="AiKnowledge"/>, and checks immediate victory conditions.
+    /// </summary>
+    public async Task<RoundLightningExecutionResult> ProcessRoundStartLightningAsync(
+        CancellationToken cancellationToken = default)
+    {
+        RoundLightningExecutionResult execution = await FlowManager
+            .ProcessRoundStartLightningAsync(Game, AttackManager, AiKnowledge, cancellationToken)
+            .ConfigureAwait(false);
+
+        LastRoundLightningResult = execution.ServerResult;
+        LastRoundLightningExecution = execution;
+        return execution;
     }
 
     /// <summary>
