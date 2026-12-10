@@ -217,4 +217,18 @@ public class PlacementManager
             throw new ArgumentException("The specified ship does not belong to this placement manager's fleet.", nameof(ship));
         }
     }
+
+/// <summary>
+    /// Restores the placement confirmation flag when loading a saved match.
+    /// </summary>
+    /// <param name="isConfirmed"><c>true</c> if the fleet placement was already confirmed.</param>
+    public void RestoreConfirmedState(bool isConfirmed)
+    {
+        if (isConfirmed && !CheckAllShipsPlaced())
+        {
+            throw new InvalidOperationException("Cannot restore confirmed placement when ships are unplaced.");
+        }
+
+        IsConfirmed = isConfirmed;
+    }
 }

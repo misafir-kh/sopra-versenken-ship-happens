@@ -79,6 +79,8 @@ public partial class Gamescreen : Node
 	private bool _resultTransitionScheduled;
 	private bool _isAiTurnRunning;
 
+        private static LoadedGameState? _pendingLoadedState;
+
 		private readonly SaveManager _saveManager = new();
 		private CanvasLayer? _saveSlotsLayer;
 		private SaveSlotsMenu? _activeSaveSlotsMenu;
@@ -153,6 +155,15 @@ public partial class Gamescreen : Node
 		public SaveSlotsMenu? ActiveSaveSlotsMenu => _activeSaveSlotsMenu;
 		public bool IsSaveSlotsVisible => _saveSlotsLayer != null && IsInstanceValid(_saveSlotsLayer);
 
+        /// <summary>
+        /// Stores a loaded match snapshot so the next <see cref="Gamescreen"/> instance initializes directly from it.
+        /// </summary>
+        public static void SetPendingLoadedState(LoadedGameState loadedState)
+        {
+                ArgumentNullException.ThrowIfNull(loadedState);
+                _pendingLoadedState = loadedState;
+        }
+
 	/// <summary>
 	/// Initializes grid references, loads the game configuration, renders both board halves,
 	/// and connects the scene's HUD panels, Save button, ship placement controls, and combat effect animations.
@@ -177,6 +188,14 @@ public partial class Gamescreen : Node
 		{
 			return;
 		}
+
+                if (_pendingLoadedState != null)
+                {
+                        LoadedGameState loadedState = _pendingLoadedState;
+                        _pendingLoadedState = null;
+                        InitializeFromLoadedState(loadedState);
+                        return;
+                }
 
 		_playerFleet = Fleet.FromConfig(BoardSide.Player, config);
 		_playerPlacementManager = new PlacementManager(_board.PlayerHalf, _playerFleet);
@@ -230,6 +249,73 @@ public partial class Gamescreen : Node
 	/// <summary>
 	/// Triggers the save request event from the gamescreen navigation bar.
 	/// </summary>
+        private void InitializeFromLoadedState(LoadedGameState loaded)
+        {
+                _board = loaded.Game.Board;
+                DisplayBoard();
+
+                _playerFleet = loaded.Game.PlayerFleet;
+                _opponentFleet = loaded.Game.OpponentFleet;
+                _playerPlacementManager = loaded.PlayerPlacementManager;
+                _aiPlacementManager = loaded.AiPlacementManager;
+                _aiController = loaded.Controller.AiController;
+                _game = loaded.Game;
+                _gameFlowManager = loaded.Controller.FlowManager;
+                _gameController = loaded.Controller;
+                _activePlacementShip = loaded.PlayerPlacementConfirmed
+                        ? null
+                        : _playerFleet.Ships.FirstOrDefault(s => !s.IsPlaced);
+
+                _statusHud = GetNodeOrNull<GameStatusHud>("GameStatusHud");
+                _fleetOverview = GetNodeOrNull<FleetOverview>("FleetOverview");
+                if (_fleetOverview != null)
+                {
+                        _fleetOverview.ShipSelected += OnPlacementShipSelected;
+                        _fleetOverview.RotateRequested += OnRotateButtonPressed;
+                        _fleetOverview.RandomizeRequested += OnRandomizeButtonPressed;
+                        _fleetOverview.ResetRequested += OnResetButtonPressed;
+                        _fleetOverview.ConfirmRequested += OnConfirmPlacementButtonPressed;
+                }
+
+                Button? saveButton = FindChild("ButtonSave", recursive: true, owned: false) as Button;
+                if (saveButton != null)
+                {
+                        saveButton.Pressed += RequestSave;
+                }
+
+                SetupFireAnimationTimer();
+
+                if (_game.CurrentPhase == GamePhase.Placement)
+                {
+                        _statusHud?.UpdateSunkShips(0, 0, _playerFleet.TotalShips);
+                        _statusHud?.SetPlacementPhase();
+                        _fleetOverview?.SetSelectedShip(_activePlacementShip, _playerFleet);
+                        _fleetOverview?.ShowPlacementPhase(_playerFleet, isConfirmed: loaded.PlayerPlacementConfirmed);
+                        RefreshPlayerPlacementVisuals();
+                        RefreshCombatVisuals();
+                }
+                else if (_game.CurrentPhase == GamePhase.Attack)
+                {
+                        BoardSide activeTurn = _game.CurrentAttacker ?? _game.FirstParty ?? BoardSide.Player;
+                        SetAttackPhase(_game.CurrentRound, activeTurn, _playerFleet, _opponentFleet);
+                        RefreshPlayerPlacementVisuals();
+                        RefreshCombatVisuals();
+
+                        if (activeTurn == BoardSide.Opponent)
+                        {
+                                RunAiTurnIfNeeded();
+                        }
+                }
+                else
+                {
+                        UpdateSunkShips(_playerFleet, _opponentFleet);
+                        UpdateRound(_game.CurrentRound);
+                        RefreshPlayerPlacementVisuals();
+                        RefreshCombatVisuals();
+                        ShowResultScreenAfterFinish();
+                }
+        }
+
 		public void RequestSave()
 		{
 				SaveRequested?.Invoke();

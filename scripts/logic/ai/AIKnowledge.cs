@@ -255,4 +255,56 @@ public class AIKnowledge
 
         return visited;
     }
+
+/// <summary>
+    /// Reconstructs permitted AI attack observations from the restored player board half and fleet
+    /// without inspecting any unattacked ship positions.
+    /// </summary>
+    public void RestoreFromBoard(BoardHalf playerHalf, Fleet playerFleet)
+    {
+        ArgumentNullException.ThrowIfNull(playerHalf);
+        ArgumentNullException.ThrowIfNull(playerFleet);
+
+        if (playerHalf.Width != BoardWidth || playerHalf.Height != BoardHeight)
+        {
+            throw new ArgumentException("Player board half dimensions do not match AIKnowledge.", nameof(playerHalf));
+        }
+
+        foreach (Ship ship in playerFleet.Ships.Where(s => s.IsPlaced && s.IsSunk()))
+        {
+            IReadOnlyList<Tile> tiles = ship.OccupiedTiles;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                Tile tile = tiles[i];
+                bool isLastTile = i == tiles.Count - 1;
+                RecordAttack(
+                    tile.X,
+                    tile.Y,
+                    isHit: true,
+                    isSunk: isLastTile,
+                    sunkShipType: isLastTile ? ship.Type : null);
+            }
+        }
+
+        for (int x = 0; x < BoardWidth; x++)
+        {
+            for (int y = 0; y < BoardHeight; y++)
+            {
+                if (_tileStates[x, y] != KnownTileState.Unknown)
+                {
+                    continue;
+                }
+
+                Tile tile = playerHalf.GetTile(x, y);
+                if (tile.State == TileState.Miss)
+                {
+                    RecordAttack(x, y, isHit: false);
+                }
+                else if (tile.State == TileState.Hit)
+                {
+                    RecordAttack(x, y, isHit: true, isSunk: false);
+                }
+            }
+        }
+    }
 }

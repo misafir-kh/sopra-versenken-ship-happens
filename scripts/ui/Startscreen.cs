@@ -1,14 +1,20 @@
 using System;
+using System.IO;
 using Godot;
+using SopraVersenken.Model;
+using SopraVersenken.Persistence;
 
 namespace SopraVersenken.UI;
 
 /// <summary>
-/// Controls the start screen menu and opens the reusable <see cref="SaveSlotsMenu"/> overlay.
+/// Controls the start screen menu and opens the reusable <see cref="SaveSlotsMenu"/> overlay
+/// to load or delete saved matches.
 /// </summary>
 public partial class Startscreen : Node2D
 {
     private const string SaveSlotsScenePath = "res://scenes/SaveSlotsMenu.tscn";
+    private const string GamescreenScenePath = "res://scenes/Gamescreen.tscn";
+    private const string ResultScreenScenePath = "res://scenes/ResultScreen.tscn";
 
     private Button? _loadButton;
     private CanvasLayer? _saveSlotsLayer;
@@ -65,8 +71,8 @@ public partial class Startscreen : Node2D
         }
 
         SaveSlotsMenu menu = saveSlotsScene.Instantiate<SaveSlotsMenu>();
-        menu.LoadSlotRequested += slotNumber => LoadSlotRequested?.Invoke(slotNumber);
-        menu.DeleteSlotRequested += slotNumber => DeleteSlotRequested?.Invoke(slotNumber);
+        menu.LoadSlotRequested += slotNumber => HandleLoadSlotRequested(menu, slotNumber);
+        menu.DeleteSlotRequested += slotNumber => HandleDeleteSlotRequested(menu, slotNumber);
 
         // Wrap in a CanvasLayer (below HelpScreen's Layer = 10) so Control anchors expand over Node2D
         CanvasLayer overlayLayer = new()
@@ -96,5 +102,49 @@ public partial class Startscreen : Node2D
 
         _saveSlotsLayer = null;
         _activeSaveSlotsMenu = null;
+    }
+
+    private void HandleLoadSlotRequested(SaveSlotsMenu menu, int slotNumber)
+    {
+        LoadSlotRequested?.Invoke(slotNumber);
+
+        try
+        {
+            LoadedGameState loadedState = menu.SaveManager.LoadGame(slotNumber);
+
+            if (loadedState.Game.IsFinished || loadedState.Game.CurrentPhase == GamePhase.Finished)
+            {
+                ResultScreen.SetPendingController(loadedState.Controller);
+                HideSaveSlots();
+                GetTree().ChangeSceneToFile(ResultScreenScenePath);
+                return;
+            }
+
+            Gamescreen.SetPendingLoadedState(loadedState);
+            HideSaveSlots();
+            GetTree().ChangeSceneToFile(GamescreenScenePath);
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or InvalidDataException or ArgumentOutOfRangeException)
+        {
+            menu.ShowStatusFeedback(ex.Message, isError: true);
+            menu.RefreshSlots();
+        }
+    }
+
+    private void HandleDeleteSlotRequested(SaveSlotsMenu menu, int slotNumber)
+    {
+        DeleteSlotRequested?.Invoke(slotNumber);
+
+        try
+        {
+            menu.SaveManager.DeleteSave(slotNumber);
+            menu.RefreshSlots();
+            menu.ShowStatusFeedback($"Save Slot {slotNumber} deleted.");
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or IOException or UnauthorizedAccessException or ArgumentOutOfRangeException)
+        {
+            menu.ShowStatusFeedback(ex.Message, isError: true);
+            menu.RefreshSlots();
+        }
     }
 }

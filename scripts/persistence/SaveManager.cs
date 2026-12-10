@@ -31,7 +31,7 @@ public class SaveManager
     }
 
     /// <summary>
-    /// Returns the fixed relative JSON path for a 1-based slot number.
+    /// Returns the fixed relative JSON path for a 1-based slot number (1..3).
     /// </summary>
     public static string GetRelativeSlotPath(int slotNumber)
     {
@@ -54,7 +54,7 @@ public class SaveManager
     }
 
     /// <summary>
-    /// Reads the current metadata for a single 1-based save slot.
+    /// Reads the current metadata for a single 1-based save slot (1..3).
     /// </summary>
     public SaveSlot GetSlot(int slotNumber)
     {
@@ -115,6 +115,89 @@ public class SaveManager
         return GetSlot(slotNumber);
     }
 
+    /// <summary>
+    /// Loads and validates the saved match from the specified JSON save slot (1..3).
+    /// </summary>
+    /// <exception cref="FileNotFoundException">Thrown when no save file exists in the given slot.</exception>
+    /// <exception cref="InvalidDataException">Thrown when the save file is empty, malformed JSON, or contains inconsistent match state.</exception>
+    public LoadedGameState LoadGame(int slotNumber)
+    {
+        string relativePath = GetRelativeSlotPath(slotNumber);
+        string fullPath = Path.Combine(_baseDirectory, relativePath);
+
+        if (!File.Exists(fullPath))
+        {
+            throw new FileNotFoundException(
+                $"No save file found for Slot {slotNumber} ({relativePath}).",
+                fullPath);
+        }
+
+        string json;
+        try
+        {
+            json = File.ReadAllText(fullPath);
+        }
+        catch (IOException ex)
+        {
+            throw new InvalidDataException(
+                $"Save file for Slot {slotNumber} ({relativePath}) could not be read.",
+                ex);
+        }
+
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            throw new InvalidDataException(
+                $"Save file for Slot {slotNumber} ({relativePath}) is empty or corrupted.");
+        }
+
+        SaveData? saveData;
+        try
+        {
+            saveData = JsonSerializer.Deserialize<SaveData>(json, JsonOptions);
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidDataException(
+                $"Save file for Slot {slotNumber} ({relativePath}) is corrupted and cannot be parsed.",
+                ex);
+        }
+
+        if (saveData == null)
+        {
+            throw new InvalidDataException(
+                $"Save file for Slot {slotNumber} ({relativePath}) contains no valid match data.");
+        }
+
+        return saveData.RestoreGame();
+    }
+
+    /// <summary>
+    /// Deletes the save file and optional preview thumbnail for the given 1-based slot (1..3).
+    /// </summary>
+    /// <exception cref="FileNotFoundException">Thrown when the selected save slot is already empty.</exception>
+    public SaveSlot DeleteSave(int slotNumber)
+    {
+        string relativePath = GetRelativeSlotPath(slotNumber);
+        string fullPath = Path.Combine(_baseDirectory, relativePath);
+        string previewPath = Path.Combine(_baseDirectory, RelativeSaveDirectory, $"slot_{slotNumber}.png");
+
+        if (!File.Exists(fullPath))
+        {
+            throw new FileNotFoundException(
+                $"Cannot delete Slot {slotNumber}: no save file exists at {relativePath}.",
+                fullPath);
+        }
+
+        File.Delete(fullPath);
+
+        if (File.Exists(previewPath))
+        {
+            File.Delete(previewPath);
+        }
+
+        return GetSlot(slotNumber);
+    }
+
     private static string? TryReadSlotSummary(string fullPath, ref DateTime lastSavedAt)
     {
         try
@@ -123,7 +206,7 @@ public class SaveManager
             SaveData? data = JsonSerializer.Deserialize<SaveData>(json, JsonOptions);
             if (data == null)
             {
-                return null;
+                return "Corrupted save file";
             }
 
             if (data.SavedAt != default)
