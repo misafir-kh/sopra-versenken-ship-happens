@@ -135,4 +135,21 @@ public class Ship
     {
         return HitCount >= Type.TileCount;
     }
+
+/// <summary>
+    /// Restores the ship's saved hit count when loading a match snapshot.
+    /// </summary>
+    /// <param name="hitCount">The saved number of hits (<c>0..Type.TileCount</c>).</param>
+    public void RestoreHitCount(int hitCount)
+    {
+        if (hitCount < 0 || hitCount > Type.TileCount)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(hitCount),
+                hitCount,
+                $"Hit count for {Type.Name} must be between 0 and {Type.TileCount}.");
+        }
+
+        HitCount = hitCount;
+    }
 }

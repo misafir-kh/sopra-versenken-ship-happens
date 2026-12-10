@@ -118,4 +118,53 @@ public class Game
         CurrentPhase = GamePhase.Finished;
         CurrentAttacker = null;
     }
+
+/// <summary>
+    /// Restores the complete match progression state from a validated save snapshot.
+    /// </summary>
+    public void RestoreState(
+        GamePhase phase,
+        int currentRound,
+        BoardSide? firstParty,
+        BoardSide? currentAttacker,
+        bool playerActedInRound,
+        bool aiActedInRound,
+        BoardSide? winner,
+        int playerAttacksCount,
+        int playerHitsCount,
+        int aiAttacksCount,
+        int aiHitsCount,
+        int playerLightningStrikes,
+        int aiLightningStrikes)
+    {
+        if (phase == GamePhase.Placement && currentRound != 0)
+        {
+            throw new InvalidOperationException("Placement phase must have round 0.");
+        }
+
+        if (phase == GamePhase.Attack && (currentRound < 1 || firstParty == null || currentAttacker == null))
+        {
+            throw new InvalidOperationException("Attack phase requires round >= 1, FirstParty, and CurrentAttacker.");
+        }
+
+        if (phase == GamePhase.Finished && winner == null)
+        {
+            throw new InvalidOperationException("Finished match requires a valid Winner.");
+        }
+
+        CurrentPhase = phase;
+        CurrentRound = currentRound;
+        FirstParty = firstParty;
+        CurrentAttacker = phase == GamePhase.Finished ? null : currentAttacker;
+        PlayerActedInRound = playerActedInRound;
+        AiActedInRound = aiActedInRound;
+        Winner = phase == GamePhase.Finished ? winner : null;
+
+        PlayerAttacksCount = Math.Max(0, playerAttacksCount);
+        PlayerHitsCount = Math.Max(0, playerHitsCount);
+        AiAttacksCount = Math.Max(0, aiAttacksCount);
+        AiHitsCount = Math.Max(0, aiHitsCount);
+        PlayerLightningStrikes = Math.Max(0, playerLightningStrikes);
+        AiLightningStrikes = Math.Max(0, aiLightningStrikes);
+    }
 }
