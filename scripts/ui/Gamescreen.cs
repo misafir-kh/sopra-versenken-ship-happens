@@ -5,6 +5,7 @@ using Godot;
 using SopraVersenken.Config;
 using SopraVersenken.Logic;
 using SopraVersenken.Model;
+using SopraVersenken.Persistence;
 using Orientation = SopraVersenken.Model.Orientation;
 
 namespace SopraVersenken.UI;
@@ -19,6 +20,8 @@ namespace SopraVersenken.UI;
 public partial class Gamescreen : Node
 {
 	private const string ResultScreenScenePath = "res://scenes/ResultScreen.tscn";
+		private const string SaveSlotsScenePath = "res://scenes/SaveSlotsMenu.tscn";
+		private const string FontPath = "res://assets/fonts/Freckle_Face/FreckleFace-Regular.ttf";
 		private const string WaterTexturePath = "res://assets/textures/tiles/water.png";
 	private const string Fire1TexturePath = "res://assets/textures/effects/fire1.png";
 	private const string Fire2TexturePath = "res://assets/textures/effects/fire2.png";
@@ -75,6 +78,13 @@ public partial class Gamescreen : Node
 	private bool _useAlternateFireFrame;
 	private bool _resultTransitionScheduled;
 	private bool _isAiTurnRunning;
+
+		private readonly SaveManager _saveManager = new();
+		private CanvasLayer? _saveSlotsLayer;
+		private SaveSlotsMenu? _activeSaveSlotsMenu;
+		private byte[]? _pendingSavePreviewBytes;
+		private Label? _saveFeedbackLabel;
+		private int _feedbackVersion;
 
 	/// <summary>
 	/// Raised when the player left-clicks a specific tile cell on either board half.
@@ -140,6 +150,8 @@ public partial class Gamescreen : Node
 	/// Gets the HUD component displaying ships to place or remaining ships to sink.
 	/// </summary>
 	public FleetOverview? FleetOverviewPanel => _fleetOverview;
+		public SaveSlotsMenu? ActiveSaveSlotsMenu => _activeSaveSlotsMenu;
+		public bool IsSaveSlotsVisible => _saveSlotsLayer != null && IsInstanceValid(_saveSlotsLayer);
 
 	/// <summary>
 	/// Initializes grid references, loads the game configuration, renders both board halves,
@@ -218,10 +230,162 @@ public partial class Gamescreen : Node
 	/// <summary>
 	/// Triggers the save request event from the gamescreen navigation bar.
 	/// </summary>
-	public void RequestSave()
-	{
-		SaveRequested?.Invoke();
-	}
+		public void RequestSave()
+		{
+				SaveRequested?.Invoke();
+
+				if (_game == null)
+				{
+						return;
+				}
+
+				if (_isAiTurnRunning)
+				{
+						ShowTemporaryStatusMessage("Wait for AI turn to finish before saving.");
+						return;
+				}
+
+				ShowSaveSlotsMenu();
+		}
+
+		public void ShowSaveSlotsMenu()
+		{
+				if (_game == null || _isAiTurnRunning)
+				{
+						return;
+				}
+
+				if (IsSaveSlotsVisible)
+				{
+						_activeSaveSlotsMenu?.RefreshSlots();
+						return;
+				}
+
+				_pendingSavePreviewBytes = CaptureViewportPreviewPng();
+
+				PackedScene? saveSlotsScene = GD.Load<PackedScene>(SaveSlotsScenePath);
+				if (saveSlotsScene == null)
+				{
+						GD.PushError($"Gamescreen: Failed to load '{SaveSlotsScenePath}'.");
+						return;
+				}
+
+				SaveSlotsMenu menu = saveSlotsScene.Instantiate<SaveSlotsMenu>();
+				menu.ConfigureForSave();
+				menu.SaveSlotRequested += slotNumber => HandleSaveSlotSelected(menu, slotNumber);
+				menu.Closed += HideSaveSlotsMenu;
+
+				CanvasLayer overlayLayer = new()
+				{
+						Name = "SaveSlotsOverlayLayer",
+						Layer = 5
+				};
+
+				overlayLayer.AddChild(menu);
+				AddChild(overlayLayer);
+
+				_saveSlotsLayer = overlayLayer;
+				_activeSaveSlotsMenu = menu;
+		}
+
+		public void HideSaveSlotsMenu()
+		{
+				if (_saveSlotsLayer != null && IsInstanceValid(_saveSlotsLayer))
+				{
+						_saveSlotsLayer.QueueFree();
+				}
+
+				_saveSlotsLayer = null;
+				_activeSaveSlotsMenu = null;
+				_pendingSavePreviewBytes = null;
+		}
+
+		private void HandleSaveSlotSelected(SaveSlotsMenu menu, int slotNumber)
+		{
+				if (_game == null || _isAiTurnRunning)
+				{
+						menu.ShowStatusFeedback("Cannot save while AI is acting.", isError: true);
+						return;
+				}
+
+				try
+				{
+						_saveManager.SaveGame(
+								slotNumber,
+								_game,
+								playerPlacementConfirmed: _playerPlacementManager?.IsConfirmed ?? false,
+								aiPlacementConfirmed: _aiPlacementManager?.IsConfirmed ?? false,
+								previewPngBytes: _pendingSavePreviewBytes);
+
+						menu.RefreshSlots();
+						string relativePath = SaveManager.GetRelativeSlotPath(slotNumber);
+						menu.ShowStatusFeedback($"Game saved to Slot {slotNumber} ({relativePath})!");
+						ShowTemporaryStatusMessage($"Saved to Slot {slotNumber}!");
+				}
+				catch (Exception ex)
+				{
+						GD.PushError($"Gamescreen: Failed to save slot {slotNumber}: {ex.Message}");
+						menu.ShowStatusFeedback($"Failed to save Slot {slotNumber}: {ex.Message}", isError: true);
+				}
+		}
+
+		private byte[]? CaptureViewportPreviewPng()
+		{
+				try
+				{
+						Image? image = GetViewport()?.GetTexture()?.GetImage();
+						if (image == null || image.IsEmpty())
+						{
+								return null;
+						}
+
+						image.Resize(480, 270, Image.Interpolation.Bilinear);
+						return image.SavePngToBuffer();
+				}
+				catch
+				{
+						return null;
+				}
+		}
+
+		private void ShowTemporaryStatusMessage(string message)
+		{
+				if (_saveFeedbackLabel == null)
+				{
+						_saveFeedbackLabel = new Label
+						{
+								Name = "SaveFeedbackLabel",
+								Position = new Vector2(1260f, 134f),
+								Size = new Vector2(628f, 34f),
+								HorizontalAlignment = HorizontalAlignment.Right
+						};
+
+						FontFile? font = GD.Load<FontFile>(FontPath);
+						if (font != null)
+						{
+								_saveFeedbackLabel.AddThemeFontOverride("font", font);
+						}
+
+						_saveFeedbackLabel.AddThemeFontSizeOverride("font_size", 22);
+						_saveFeedbackLabel.AddThemeColorOverride("font_color", new Color(0.98f, 0.88f, 0.45f));
+						_saveFeedbackLabel.AddThemeColorOverride("font_outline_color", Colors.Black);
+						_saveFeedbackLabel.AddThemeConstantOverride("outline_size", 4);
+						AddChild(_saveFeedbackLabel);
+				}
+
+				_saveFeedbackLabel.Text = message;
+				_saveFeedbackLabel.Visible = true;
+
+				int version = ++_feedbackVersion;
+				SceneTreeTimer timer = GetTree().CreateTimer(2.5);
+				timer.Timeout += () =>
+				{
+						if (version == _feedbackVersion && _saveFeedbackLabel != null && IsInstanceValid(_saveFeedbackLabel))
+						{
+								_saveFeedbackLabel.Visible = false;
+						}
+				};
+		}
 
 	/// <summary>
 	/// Dynamically renders both equal halves of the rectangular game board (<c>x * 2y</c> square tiles)
