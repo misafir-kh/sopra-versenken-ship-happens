@@ -289,6 +289,29 @@ public class AttackManager
     /// <param name="targetX">The zero-based column index of the lightning target tile.</param>
     /// <param name="targetY">The zero-based row index of the lightning target tile.</param>
     /// <returns>A <see cref="MultiAttackOutcome"/> summarizing all affected tiles and sunk ships.</returns>
+    /// <summary>
+    /// Executes an automated lightning strike described by a granted <see cref="LightningEvent"/>.
+    /// </summary>
+    /// <param name="lightningEvent">The lightning event with status <see cref="LightningStatus.LightningStruck"/>.</param>
+    /// <returns>A <see cref="MultiAttackOutcome"/> summarizing all affected tiles and sunk ships.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="lightningEvent"/> is <c>null</c>.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when <paramref name="lightningEvent"/> does not represent a strike.</exception>
+    public MultiAttackOutcome ExecuteLightningStrike(LightningEvent lightningEvent)
+    {
+        ArgumentNullException.ThrowIfNull(lightningEvent);
+
+        if (!lightningEvent.IsStrike)
+        {
+            throw new InvalidOperationException(
+                $"Cannot execute lightning strike for event status {lightningEvent.Status}.");
+        }
+
+        return ExecuteLightningStrike(
+            lightningEvent.TargetSide,
+            lightningEvent.TargetX!.Value,
+            lightningEvent.TargetY!.Value);
+    }
+
     public MultiAttackOutcome ExecuteLightningStrike(BoardSide targetSide, int targetX, int targetY)
     {
         IReadOnlyList<Tile> affectedTiles = GetOrthogonalAreaTiles(targetSide, targetX, targetY);
