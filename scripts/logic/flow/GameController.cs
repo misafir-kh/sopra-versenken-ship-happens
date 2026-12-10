@@ -1,12 +1,15 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using SopraVersenken.Model;
+using SopraVersenken.Network;
 
 namespace SopraVersenken.Logic;
 
 /// <summary>
 /// Central coordinator connecting the match state, flow/turn management, placement managers,
-/// attack resolution, victory evaluation, and AI actions.
+/// attack resolution, victory evaluation, lightning server queries, and AI actions.
 /// </summary>
 public class GameController
 {
@@ -51,6 +54,11 @@ public class GameController
     public AIKnowledge AiKnowledge { get; }
 
     /// <summary>
+    /// Gets the most recently fetched round lightning result, if any.
+    /// </summary>
+    public RoundLightningResult? LastRoundLightningResult { get; private set; }
+
+    /// <summary>
     /// Initializes a new <see cref="GameController"/> for the given match and logic managers.
     /// </summary>
     public GameController(
@@ -60,7 +68,8 @@ public class GameController
         AttackManager? attackManager = null,
         GameFlowManager? flowManager = null,
         AIController? aiController = null,
-        VictoryChecker? victoryChecker = null)
+        VictoryChecker? victoryChecker = null,
+        LightningService? lightningService = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(playerPlacementManager);
@@ -71,7 +80,7 @@ public class GameController
         AiPlacementManager = aiPlacementManager;
         AttackManager = attackManager ?? new AttackManager(game.Board, game.PlayerFleet, game.OpponentFleet);
         VictoryChecker = victoryChecker ?? new VictoryChecker();
-        FlowManager = flowManager ?? new GameFlowManager(victoryChecker: VictoryChecker);
+        FlowManager = flowManager ?? new GameFlowManager(victoryChecker: VictoryChecker, lightningService: lightningService);
         AiController = aiController ?? new AIController();
         AiKnowledge = new AIKnowledge(game.Config, game.FirstParty);
     }
@@ -96,15 +105,24 @@ public class GameController
     }
 
     /// <summary>
+    /// Requests lightning events from the server for the current round (when enabled and start round is reached)
+    /// and stores the outcome in <see cref="LastRoundLightningResult"/>.
+    /// </summary>
+    public async Task<RoundLightningResult> RequestLightningForCurrentRoundAsync(
+        CancellationToken cancellationToken = default)
+    {
+        RoundLightningResult result = await FlowManager
+            .RequestLightningEventsForCurrentRoundAsync(Game, cancellationToken)
+            .ConfigureAwait(false);
+
+        LastRoundLightningResult = result;
+        return result;
+    }
+
+    /// <summary>
     /// Executes a regular attack by the human player on (<paramref name="x"/>, <paramref name="y"/>)
     /// if the match is active, it is currently the player's turn, and the target tile is valid.
     /// </summary>
-    /// <param name="x">The zero-based column index on the opponent's board half.</param>
-    /// <param name="y">The zero-based row index on the opponent's board half.</param>
-    /// <returns>
-    /// A <see cref="TurnTransitionResult"/> if the attack was executed; otherwise <c>null</c>
-    /// when the match has already ended, it is not the player's turn, or the target tile cannot be attacked.
-    /// </returns>
     public TurnTransitionResult? HandlePlayerAttack(int x, int y)
     {
         if (!VictoryChecker.CanExecuteAttack(Game) || Game.CurrentAttacker != BoardSide.Player)
@@ -129,12 +147,6 @@ public class GameController
     /// Executes a regular attack by the AI opponent on (<paramref name="x"/>, <paramref name="y"/>)
     /// if the match is active, it is currently the AI's turn, and the target tile is valid.
     /// </summary>
-    /// <param name="x">The zero-based column index on the player's board half.</param>
-    /// <param name="y">The zero-based row index on the player's board half.</param>
-    /// <returns>
-    /// A <see cref="TurnTransitionResult"/> if the attack was executed; otherwise <c>null</c>
-    /// when the match has already ended, it is not the AI's turn, or the target tile cannot be attacked.
-    /// </returns>
     public TurnTransitionResult? ExecuteAiAttack(int x, int y)
     {
         if (!VictoryChecker.CanExecuteAttack(Game) || Game.CurrentAttacker != BoardSide.Opponent)
@@ -160,7 +172,6 @@ public class GameController
     /// <summary>
     /// Selects the AI's next target using only <see cref="AiKnowledge"/> and executes a single regular attack.
     /// </summary>
-    /// <returns>The evaluated <see cref="TurnTransitionResult"/>, or <c>null</c> if the AI cannot attack.</returns>
     public TurnTransitionResult? ExecuteSingleAiAttack()
     {
         if (!VictoryChecker.CanExecuteAttack(Game) || Game.CurrentAttacker != BoardSide.Opponent)
@@ -180,7 +191,6 @@ public class GameController
     /// <summary>
     /// Executes the AI's complete regular turn (attacking again on hits until a miss or victory).
     /// </summary>
-    /// <returns>All attack transition results executed during this AI turn.</returns>
     public IReadOnlyList<TurnTransitionResult> ExecuteAiTurn()
     {
         List<TurnTransitionResult> results = new();
@@ -208,7 +218,6 @@ public class GameController
     /// Evaluates victory conditions immediately (e.g. after automatic lightning strikes)
     /// and locks the match if a fleet has been completely sunk.
     /// </summary>
-    /// <returns><c>true</c> if the match ended with a winner; otherwise <c>false</c>.</returns>
     public bool CheckAndApplyVictory()
     {
         return VictoryChecker.EvaluateAndFinishIfVictory(Game);
