@@ -1,14 +1,31 @@
 using System;
+using System.Collections.Generic;
 using SopraVersenken.Model;
 
 namespace SopraVersenken.Logic;
 
 /// <summary>
-/// Validates and executes attacks against the opposing participant's board half
-/// and evaluates hits, misses, and completely sunk ships.
+/// Validates and executes regular and multi-tile special attacks against board halves
+/// and evaluates hits, misses, completely sunk ships, and defeat status.
 /// </summary>
 public class AttackManager
 {
+    private static readonly (int Dx, int Dy)[] OrthogonalOffsets =
+    {
+        (0, -1),
+        (1, 0),
+        (0, 1),
+        (-1, 0)
+    };
+
+    private static readonly (int Dx, int Dy)[] DiagonalOffsets =
+    {
+        (-1, -1),
+        (1, -1),
+        (1, 1),
+        (-1, 1)
+    };
+
     /// <summary>
     /// Gets the active game board managed during combat.
     /// </summary>
@@ -25,6 +42,11 @@ public class AttackManager
     public Fleet? OpponentFleet { get; }
 
     /// <summary>
+    /// Gets the victory checker associated with this attack manager.
+    /// </summary>
+    public VictoryChecker VictoryChecker { get; }
+
+    /// <summary>
     /// Initializes a new attack manager bound only to the game board.
     /// </summary>
     /// <param name="board">The complete game board containing both participant halves.</param>
@@ -32,6 +54,7 @@ public class AttackManager
     {
         ArgumentNullException.ThrowIfNull(board);
         Board = board;
+        VictoryChecker = new VictoryChecker();
     }
 
     /// <summary>
@@ -40,7 +63,12 @@ public class AttackManager
     /// <param name="board">The complete game board containing both participant halves.</param>
     /// <param name="playerFleet">The player's fleet placed on <see cref="Board.PlayerHalf"/>.</param>
     /// <param name="opponentFleet">The AI opponent's fleet placed on <see cref="Board.OpponentHalf"/>.</param>
-    public AttackManager(Board board, Fleet playerFleet, Fleet opponentFleet)
+    /// <param name="victoryChecker">Optional victory checker instance.</param>
+    public AttackManager(
+        Board board,
+        Fleet playerFleet,
+        Fleet opponentFleet,
+        VictoryChecker? victoryChecker = null)
         : this(board)
     {
         ArgumentNullException.ThrowIfNull(playerFleet);
@@ -48,6 +76,27 @@ public class AttackManager
 
         PlayerFleet = playerFleet;
         OpponentFleet = opponentFleet;
+        VictoryChecker = victoryChecker ?? new VictoryChecker();
+    }
+
+    /// <summary>
+    /// Returns the board half belonging to <paramref name="side"/>.
+    /// </summary>
+    public BoardHalf GetHalf(BoardSide side)
+    {
+        return side == BoardSide.Player
+            ? Board.PlayerHalf
+            : Board.OpponentHalf;
+    }
+
+    /// <summary>
+    /// Returns the fleet belonging to <paramref name="side"/>, if configured.
+    /// </summary>
+    public Fleet? GetFleet(BoardSide side)
+    {
+        return side == BoardSide.Player
+            ? PlayerFleet
+            : OpponentFleet;
     }
 
     /// <summary>
@@ -157,6 +206,175 @@ public class AttackManager
     }
 
     /// <summary>
+    /// Returns the center tile at (<paramref name="centerX"/>, <paramref name="centerY"/>) on <paramref name="targetSide"/>
+    /// followed by its up to four valid orthogonal neighbor tiles within board half bounds.
+    /// </summary>
+    /// <param name="targetSide">The board half containing the target coordinates.</param>
+    /// <param name="centerX">The zero-based column index of the strike center.</param>
+    /// <param name="centerY">The zero-based row index of the strike center.</param>
+    /// <returns>An ordered list starting with the center tile followed by valid orthogonal neighbors.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the center coordinate is outside <paramref name="targetSide"/>.</exception>
+    public IReadOnlyList<Tile> GetOrthogonalAreaTiles(BoardSide targetSide, int centerX, int centerY)
+    {
+        BoardHalf half = GetHalf(targetSide);
+        if (!half.IsWithinBounds(centerX, centerY))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(centerX),
+                $"Lightning center ({centerX}, {centerY}) lies outside the {targetSide} board half.");
+        }
+
+        List<Tile> tiles = new(5)
+        {
+            half.GetTile(centerX, centerY)
+        };
+
+        foreach ((int dx, int dy) in OrthogonalOffsets)
+        {
+            int nx = centerX + dx;
+            int ny = centerY + dy;
+            if (half.TryGetTile(nx, ny, out Tile? neighbor) && neighbor != null)
+            {
+                tiles.Add(neighbor);
+            }
+        }
+
+        return tiles.AsReadOnly();
+    }
+
+    /// <summary>
+    /// Returns all valid, distinct diagonal corner tiles adjacent to the given ship tiles on <paramref name="targetSide"/>
+    /// (excluding the ship tiles themselves and out-of-bounds coordinates).
+    /// </summary>
+    /// <param name="targetSide">The board half containing the tiles.</param>
+    /// <param name="originCoordinates">The coordinates of the ship triggering the diagonal area effect.</param>
+    /// <returns>Distinct in-bounds diagonal corner tiles.</returns>
+    public IReadOnlyList<Tile> GetDiagonalCornerTiles(
+        BoardSide targetSide,
+        IEnumerable<(int X, int Y)> originCoordinates)
+    {
+        ArgumentNullException.ThrowIfNull(originCoordinates);
+
+        BoardHalf half = GetHalf(targetSide);
+        HashSet<(int X, int Y)> originSet = new(originCoordinates);
+        HashSet<(int X, int Y)> seenTargets = new();
+        List<Tile> cornerTiles = new();
+
+        foreach ((int ox, int oy) in originSet)
+        {
+            foreach ((int dx, int dy) in DiagonalOffsets)
+            {
+                int tx = ox + dx;
+                int ty = oy + dy;
+                if (originSet.Contains((tx, ty)) || !seenTargets.Add((tx, ty)))
+                {
+                    continue;
+                }
+
+                if (half.TryGetTile(tx, ty, out Tile? tile) && tile != null)
+                {
+                    cornerTiles.Add(tile);
+                }
+            }
+        }
+
+        return cornerTiles.AsReadOnly();
+    }
+
+    /// <summary>
+    /// Executes an automated lightning strike on <paramref name="targetSide"/> at (<paramref name="targetX"/>, <paramref name="targetY"/>)
+    /// and its valid orthogonal neighbor tiles, including already-attacked tiles without duplicate hit increments.
+    /// </summary>
+    /// <param name="targetSide">The board half struck by the lightning event.</param>
+    /// <param name="targetX">The zero-based column index of the lightning target tile.</param>
+    /// <param name="targetY">The zero-based row index of the lightning target tile.</param>
+    /// <returns>A <see cref="MultiAttackOutcome"/> summarizing all affected tiles and sunk ships.</returns>
+    public MultiAttackOutcome ExecuteLightningStrike(BoardSide targetSide, int targetX, int targetY)
+    {
+        IReadOnlyList<Tile> affectedTiles = GetOrthogonalAreaTiles(targetSide, targetX, targetY);
+        BoardSide evaluatingAttackerSide = GetOpposingSide(targetSide);
+
+        List<AttackOutcome> outcomes = new(affectedTiles.Count);
+        int newlyDamagedTileCount = 0;
+
+        for (int i = 0; i < affectedTiles.Count; i++)
+        {
+            Tile tile = affectedTiles[i];
+            bool wasOccupiedBeforeAttack = tile.State == TileState.Occupied;
+            if (wasOccupiedBeforeAttack)
+            {
+                newlyDamagedTileCount++;
+            }
+
+            LightningAttack lightningAttack = new(tile, isCenterTile: i == 0);
+            lightningAttack.Execute();
+
+            AttackOutcome outcome = EvaluateAttack(
+                evaluatingAttackerSide,
+                lightningAttack,
+                wasOccupiedBeforeAttack);
+            outcomes.Add(outcome);
+        }
+
+        bool isTargetFleetDefeated = GetFleet(targetSide)?.IsDefeated() ?? false;
+        return new MultiAttackOutcome(
+            targetSide,
+            outcomes,
+            newlyDamagedTileCount,
+            isTargetFleetDefeated);
+    }
+
+    /// <summary>
+    /// Executes a multi-tile special-ability attack across all valid, distinct target coordinates on <paramref name="targetSide"/>.
+    /// Out-of-bounds coordinates are ignored, and already-attacked tiles are processed safely without duplicate hit increments.
+    /// </summary>
+    /// <param name="targetSide">The board half struck by the special ability.</param>
+    /// <param name="targetCoordinates">The candidate coordinates affected by the special ability.</param>
+    /// <returns>A <see cref="MultiAttackOutcome"/> summarizing all affected tiles and sunk ships.</returns>
+    public MultiAttackOutcome ExecuteSpecialAbilityAttack(
+        BoardSide targetSide,
+        IEnumerable<(int X, int Y)> targetCoordinates)
+    {
+        ArgumentNullException.ThrowIfNull(targetCoordinates);
+
+        BoardHalf half = GetHalf(targetSide);
+        BoardSide evaluatingAttackerSide = GetOpposingSide(targetSide);
+        HashSet<(int X, int Y)> visited = new();
+        List<AttackOutcome> outcomes = new();
+        int newlyDamagedTileCount = 0;
+
+        foreach ((int x, int y) in targetCoordinates)
+        {
+            if (!visited.Add((x, y)) || !half.TryGetTile(x, y, out Tile? tile) || tile == null)
+            {
+                continue;
+            }
+
+            bool wasOccupiedBeforeAttack = tile.State == TileState.Occupied;
+            if (wasOccupiedBeforeAttack)
+            {
+                newlyDamagedTileCount++;
+            }
+
+            AbilityAreaAttack abilityAttack = new(tile);
+            abilityAttack.Execute();
+
+            AttackOutcome outcome = EvaluateAttack(
+                evaluatingAttackerSide,
+                abilityAttack,
+                wasOccupiedBeforeAttack);
+            outcomes.Add(outcome);
+        }
+
+        bool isTargetFleetDefeated = GetFleet(targetSide)?.IsDefeated() ?? false;
+        return new MultiAttackOutcome(
+            targetSide,
+            outcomes,
+            newlyDamagedTileCount,
+            isTargetFleetDefeated);
+    }
+
+    /// <summary>
     /// Evaluates an already executed <see cref="Attack"/> and updates the affected ship's hit state if necessary.
     /// </summary>
     /// <param name="attackerSide">The side that performed the attack.</param>
@@ -241,5 +459,10 @@ public class AttackManager
     public bool CheckShipSunk(Ship? ship)
     {
         return ship != null && ship.IsSunk();
+    }
+
+    private static BoardSide GetOpposingSide(BoardSide side)
+    {
+        return side == BoardSide.Player ? BoardSide.Opponent : BoardSide.Player;
     }
 }
