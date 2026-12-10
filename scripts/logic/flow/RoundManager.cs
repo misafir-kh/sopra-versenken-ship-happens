@@ -62,4 +62,16 @@ public class RoundManager
         ArgumentNullException.ThrowIfNull(game);
         return game.PlayerActedInRound && game.AiActedInRound;
     }
+
+    /// <summary>
+    /// Checks whether lightning events are enabled and the configured start round has been reached.
+    /// </summary>
+    public bool ShouldTriggerLightning(Game game)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        return game.CurrentPhase == GamePhase.Attack
+               && !game.IsFinished
+               && game.Config.LightningEnabled
+               && game.CurrentRound >= game.Config.LightningStartRound;
+    }
 }

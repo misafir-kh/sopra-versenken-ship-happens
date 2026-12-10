@@ -1,10 +1,14 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using SopraVersenken.Model;
+using SopraVersenken.Network;
 
 namespace SopraVersenken.Logic;
 
 /// <summary>
-/// Controls high-level phase transitions between placement, attack rounds, turns, victory evaluation, and match completion.
+/// Controls high-level phase transitions between placement, attack rounds, turns,
+/// lightning service round triggers, victory evaluation, and match completion.
 /// </summary>
 public class GameFlowManager
 {
@@ -24,26 +28,28 @@ public class GameFlowManager
     public VictoryChecker VictoryChecker { get; }
 
     /// <summary>
+    /// Gets the lightning service used to query the external WebSocket server at the start of qualifying rounds.
+    /// </summary>
+    public LightningService LightningService { get; }
+
+    /// <summary>
     /// Initializes a new game flow manager with the given or default managers.
     /// </summary>
-    /// <param name="roundManager">Optional round manager instance.</param>
-    /// <param name="turnManager">Optional turn manager instance.</param>
-    /// <param name="victoryChecker">Optional victory checker instance.</param>
     public GameFlowManager(
         RoundManager? roundManager = null,
         TurnManager? turnManager = null,
-        VictoryChecker? victoryChecker = null)
+        VictoryChecker? victoryChecker = null,
+        LightningService? lightningService = null)
     {
         RoundManager = roundManager ?? new RoundManager();
         TurnManager = turnManager ?? new TurnManager(RoundManager);
         VictoryChecker = victoryChecker ?? new VictoryChecker();
+        LightningService = lightningService ?? new LightningService();
     }
 
     /// <summary>
     /// Verifies that a newly created match starts in the placement phase.
     /// </summary>
-    /// <param name="game">The active game state.</param>
-    /// <exception cref="InvalidOperationException">Thrown when the game is not in <see cref="GamePhase.Placement"/>.</exception>
     public void StartPlacementPhase(Game game)
     {
         ArgumentNullException.ThrowIfNull(game);
@@ -59,13 +65,6 @@ public class GameFlowManager
     /// Validates that both fleets are fully placed and confirmed, then switches the match
     /// into round 1 of the attack phase with a randomly selected starting party.
     /// </summary>
-    /// <param name="game">The active game state.</param>
-    /// <param name="playerPlacement">The player's placement manager.</param>
-    /// <param name="aiPlacement">The AI opponent's placement manager.</param>
-    /// <returns>The randomly selected starting <see cref="BoardSide"/>.</returns>
-    /// <exception cref="InvalidOperationException">
-    /// Thrown when either fleet is incomplete, unconfirmed, or the game is not in the placement phase.
-    /// </exception>
     public BoardSide StartAttackPhase(
         Game game,
         PlacementManager playerPlacement,
@@ -93,7 +92,6 @@ public class GameFlowManager
     /// <summary>
     /// Starts the next round of the attack phase.
     /// </summary>
-    /// <param name="game">The active game state.</param>
     public void StartNewRound(Game game)
     {
         ArgumentNullException.ThrowIfNull(game);
@@ -101,10 +99,19 @@ public class GameFlowManager
     }
 
     /// <summary>
+    /// Requests lightning events from the WebSocket server for the active round if enabled and start round is reached.
+    /// </summary>
+    public Task<RoundLightningResult> RequestLightningEventsForCurrentRoundAsync(
+        Game game,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        return LightningService.RequestEventsAsync(game, cancellationToken);
+    }
+
+    /// <summary>
     /// Evaluates victory conditions on <paramref name="game"/> and finishes the match if a fleet is completely sunk.
     /// </summary>
-    /// <param name="game">The active game state.</param>
-    /// <returns><c>true</c> if a participant won and the match ended; otherwise <c>false</c>.</returns>
     public bool EvaluateVictory(Game game)
     {
         ArgumentNullException.ThrowIfNull(game);
@@ -114,8 +121,6 @@ public class GameFlowManager
     /// <summary>
     /// Transitions the match into the finished state with the given winner.
     /// </summary>
-    /// <param name="game">The active game state.</param>
-    /// <param name="winner">The winning participant side.</param>
     public void FinishGame(Game game, BoardSide winner)
     {
         ArgumentNullException.ThrowIfNull(game);
