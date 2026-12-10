@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using SopraVersenken.Model;
 
 namespace SopraVersenken.Persistence;
 
@@ -11,6 +14,12 @@ public class SaveManager
 {
     public const int SlotCount = 3;
     public const string RelativeSaveDirectory = "saves";
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter() }
+    };
 
     private readonly string _baseDirectory;
 
@@ -59,7 +68,75 @@ public class SaveManager
         }
 
         DateTime lastSavedAt = File.GetLastWriteTime(fullPath);
-        return new SaveSlot(slotNumber, relativePath, fullPath, previewPath, occupied: true, lastSavedAt);
+        string? summary = TryReadSlotSummary(fullPath, ref lastSavedAt);
+        return new SaveSlot(slotNumber, relativePath, fullPath, previewPath, occupied: true, lastSavedAt, summary);
+    }
+
+    /// <summary>
+    /// Serializes the active <see cref="Game"/> state into the specified JSON save slot (1..3).
+    /// </summary>
+    public SaveSlot SaveGame(
+        int slotNumber,
+        Game game,
+        bool playerPlacementConfirmed = false,
+        bool aiPlacementConfirmed = false,
+        byte[]? previewPngBytes = null,
+        IDictionary<string, bool>? specialAbilitiesState = null)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+
+        string relativePath = GetRelativeSlotPath(slotNumber);
+        string fullPath = Path.Combine(_baseDirectory, relativePath);
+        string previewPath = Path.Combine(_baseDirectory, RelativeSaveDirectory, $"slot_{slotNumber}.png");
+        string saveDirectory = Path.GetDirectoryName(fullPath)!;
+
+        Directory.CreateDirectory(saveDirectory);
+
+        SaveData saveData = SaveData.FromGame(
+            game,
+            playerPlacementConfirmed,
+            aiPlacementConfirmed,
+            specialAbilitiesState);
+
+        string json = JsonSerializer.Serialize(saveData, JsonOptions);
+        string tempPath = fullPath + ".tmp";
+        File.WriteAllText(tempPath, json);
+        File.Move(tempPath, fullPath, overwrite: true);
+
+        if (previewPngBytes is { Length: > 0 })
+        {
+            File.WriteAllBytes(previewPath, previewPngBytes);
+        }
+        else if (File.Exists(previewPath))
+        {
+            File.Delete(previewPath);
+        }
+
+        return GetSlot(slotNumber);
+    }
+
+    private static string? TryReadSlotSummary(string fullPath, ref DateTime lastSavedAt)
+    {
+        try
+        {
+            string json = File.ReadAllText(fullPath);
+            SaveData? data = JsonSerializer.Deserialize<SaveData>(json, JsonOptions);
+            if (data == null)
+            {
+                return null;
+            }
+
+            if (data.SavedAt != default)
+            {
+                lastSavedAt = data.SavedAt;
+            }
+
+            return string.IsNullOrWhiteSpace(data.Summary) ? null : data.Summary;
+        }
+        catch
+        {
+            return "Corrupted save file";
+        }
     }
 
     private static void ValidateSlotNumber(int slotNumber)
