@@ -555,7 +555,7 @@ public partial class SaveSlotsMenu : Control
             return;
         }
 
-        ShowStatusFeedback($"Slot {slotNumber} selected – loading saved match data will be enabled in Issue #41.");
+        ShowStatusFeedback($"Slot {slotNumber} selected.");
     }
 
     private void OnDeleteButtonPressed(int slotNumber)
@@ -566,6 +566,6 @@ public partial class SaveSlotsMenu : Control
             return;
         }
 
-        ShowStatusFeedback($"Slot {slotNumber} selected – deleting save files will be enabled in Issue #41.");
+        ShowStatusFeedback($"Slot {slotNumber} selected.");
     }
 }

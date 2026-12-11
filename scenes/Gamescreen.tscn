@@ -98,37 +98,37 @@ theme_override_constants/separation = 10
 layout_mode = 2
 theme_override_constants/outline_size = 4
 theme_override_fonts/font = ExtResource("2_mbsww")
-theme_override_font_sizes/font_size = 25
+theme_override_font_sizes/font_size = 29
 
 [node name="PhaseLabel" type="Label" parent="GameStatusHud/StatusList" unique_id=1701951250]
 layout_mode = 2
 theme_override_constants/outline_size = 4
 theme_override_fonts/font = ExtResource("2_mbsww")
-theme_override_font_sizes/font_size = 25
+theme_override_font_sizes/font_size = 29
 
 [node name="RoundLabel" type="Label" parent="GameStatusHud/StatusList" unique_id=1367864348]
 layout_mode = 2
 theme_override_constants/outline_size = 4
 theme_override_fonts/font = ExtResource("2_mbsww")
-theme_override_font_sizes/font_size = 25
+theme_override_font_sizes/font_size = 29
 
 [node name="TurnLabel" type="Label" parent="GameStatusHud/StatusList" unique_id=1425930197]
 layout_mode = 2
 theme_override_constants/outline_size = 4
 theme_override_fonts/font = ExtResource("2_mbsww")
-theme_override_font_sizes/font_size = 25
+theme_override_font_sizes/font_size = 29
 
 [node name="PlayerSunkLabel" type="Label" parent="GameStatusHud/StatusList" unique_id=1687254850]
 layout_mode = 2
 theme_override_constants/outline_size = 4
 theme_override_fonts/font = ExtResource("2_mbsww")
-theme_override_font_sizes/font_size = 25
+theme_override_font_sizes/font_size = 29
 
 [node name="AiSunkLabel" type="Label" parent="GameStatusHud/StatusList" unique_id=989491234]
 layout_mode = 2
 theme_override_constants/outline_size = 4
 theme_override_fonts/font = ExtResource("2_mbsww")
-theme_override_font_sizes/font_size = 25
+theme_override_font_sizes/font_size = 29
 
 [node name="FleetOverview" type="PanelContainer" parent="." unique_id=231352125]
 layout_mode = 0

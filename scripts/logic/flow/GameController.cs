@@ -84,7 +84,7 @@ public class GameController
         PlayerPlacementManager = playerPlacementManager;
         AiPlacementManager = aiPlacementManager;
         AttackManager = attackManager ?? new AttackManager(game.Board, game.PlayerFleet, game.OpponentFleet);
-        VictoryChecker = victoryChecker ?? new VictoryChecker();
+        VictoryChecker = victoryChecker ?? flowManager?.VictoryChecker ?? new VictoryChecker();
         FlowManager = flowManager ?? new GameFlowManager(victoryChecker: VictoryChecker, lightningService: lightningService);
         AiController = aiController ?? new AIController();
         AiKnowledge = new AIKnowledge(game.Config, game.FirstParty);

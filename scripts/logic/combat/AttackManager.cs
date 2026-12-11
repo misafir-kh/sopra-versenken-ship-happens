@@ -282,14 +282,6 @@ public class AttackManager
     }
 
     /// <summary>
-    /// Executes an automated lightning strike on <paramref name="targetSide"/> at (<paramref name="targetX"/>, <paramref name="targetY"/>)
-    /// and its valid orthogonal neighbor tiles, including already-attacked tiles without duplicate hit increments.
-    /// </summary>
-    /// <param name="targetSide">The board half struck by the lightning event.</param>
-    /// <param name="targetX">The zero-based column index of the lightning target tile.</param>
-    /// <param name="targetY">The zero-based row index of the lightning target tile.</param>
-    /// <returns>A <see cref="MultiAttackOutcome"/> summarizing all affected tiles and sunk ships.</returns>
-    /// <summary>
     /// Executes an automated lightning strike described by a granted <see cref="LightningEvent"/>.
     /// </summary>
     /// <param name="lightningEvent">The lightning event with status <see cref="LightningStatus.LightningStruck"/>.</param>
@@ -312,6 +304,14 @@ public class AttackManager
             lightningEvent.TargetY!.Value);
     }
 
+    /// <summary>
+    /// Executes an automated lightning strike on <paramref name="targetSide"/> at (<paramref name="targetX"/>, <paramref name="targetY"/>)
+    /// and its valid orthogonal neighbor tiles, including already-attacked tiles without duplicate hit increments.
+    /// </summary>
+    /// <param name="targetSide">The board half struck by the lightning event.</param>
+    /// <param name="targetX">The zero-based column index of the lightning target tile.</param>
+    /// <param name="targetY">The zero-based row index of the lightning target tile.</param>
+    /// <returns>A <see cref="MultiAttackOutcome"/> summarizing all affected tiles and sunk ships.</returns>
     public MultiAttackOutcome ExecuteLightningStrike(BoardSide targetSide, int targetX, int targetY)
     {
         IReadOnlyList<Tile> affectedTiles = GetOrthogonalAreaTiles(targetSide, targetX, targetY);

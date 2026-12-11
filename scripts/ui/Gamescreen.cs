@@ -264,231 +264,231 @@ public partial class Gamescreen : Node
 	}
 
 	/// <summary>
-	/// Triggers the save request event from the gamescreen navigation bar.
+	/// Raises <see cref="SaveRequested"/> and opens the save slot selection overlay.
 	/// </summary>
-		private void InitializeFromLoadedState(LoadedGameState loaded)
-		{
-				_board = loaded.Game.Board;
-				DisplayBoard();
+	private void InitializeFromLoadedState(LoadedGameState loaded)
+	{
+			_board = loaded.Game.Board;
+			DisplayBoard();
 
-				_playerFleet = loaded.Game.PlayerFleet;
-				_opponentFleet = loaded.Game.OpponentFleet;
-				_playerPlacementManager = loaded.PlayerPlacementManager;
-				_aiPlacementManager = loaded.AiPlacementManager;
-				_aiController = loaded.Controller.AiController;
-				_game = loaded.Game;
-				_gameFlowManager = loaded.Controller.FlowManager;
-				_gameController = loaded.Controller;
-				_activePlacementShip = loaded.PlayerPlacementConfirmed
-						? null
-						: _playerFleet.Ships.FirstOrDefault(s => !s.IsPlaced);
+			_playerFleet = loaded.Game.PlayerFleet;
+			_opponentFleet = loaded.Game.OpponentFleet;
+			_playerPlacementManager = loaded.PlayerPlacementManager;
+			_aiPlacementManager = loaded.AiPlacementManager;
+			_aiController = loaded.Controller.AiController;
+			_game = loaded.Game;
+			_gameFlowManager = loaded.Controller.FlowManager;
+			_gameController = loaded.Controller;
+			_activePlacementShip = loaded.PlayerPlacementConfirmed
+					? null
+					: _playerFleet.Ships.FirstOrDefault(s => !s.IsPlaced);
 
-				_statusHud = GetNodeOrNull<GameStatusHud>("GameStatusHud");
-				_fleetOverview = GetNodeOrNull<FleetOverview>("FleetOverview");
-				if (_fleetOverview != null)
-				{
-						_fleetOverview.ShipSelected += OnPlacementShipSelected;
-						_fleetOverview.RotateRequested += OnRotateButtonPressed;
-						_fleetOverview.RandomizeRequested += OnRandomizeButtonPressed;
-						_fleetOverview.ResetRequested += OnResetButtonPressed;
-						_fleetOverview.ConfirmRequested += OnConfirmPlacementButtonPressed;
-				}
+			_statusHud = GetNodeOrNull<GameStatusHud>("GameStatusHud");
+			_fleetOverview = GetNodeOrNull<FleetOverview>("FleetOverview");
+			if (_fleetOverview != null)
+			{
+					_fleetOverview.ShipSelected += OnPlacementShipSelected;
+					_fleetOverview.RotateRequested += OnRotateButtonPressed;
+					_fleetOverview.RandomizeRequested += OnRandomizeButtonPressed;
+					_fleetOverview.ResetRequested += OnResetButtonPressed;
+					_fleetOverview.ConfirmRequested += OnConfirmPlacementButtonPressed;
+			}
 
-				Button? saveButton = FindChild("ButtonSave", recursive: true, owned: false) as Button;
-				if (saveButton != null)
-				{
-						saveButton.Pressed += RequestSave;
-				}
+			Button? saveButton = FindChild("ButtonSave", recursive: true, owned: false) as Button;
+			if (saveButton != null)
+			{
+					saveButton.Pressed += RequestSave;
+			}
 
-				SetupFireAnimationTimer();
+			SetupFireAnimationTimer();
 
-				if (_game.CurrentPhase == GamePhase.Placement)
-				{
-						_statusHud?.UpdateSunkShips(0, 0, _playerFleet.TotalShips);
-						_statusHud?.SetPlacementPhase();
-						_fleetOverview?.SetSelectedShip(_activePlacementShip, _playerFleet);
-						_fleetOverview?.ShowPlacementPhase(_playerFleet, isConfirmed: loaded.PlayerPlacementConfirmed);
-						RefreshPlayerPlacementVisuals();
-						RefreshCombatVisuals();
-				}
-				else if (_game.CurrentPhase == GamePhase.Attack)
-				{
-						BoardSide activeTurn = _game.CurrentAttacker ?? _game.FirstParty ?? BoardSide.Player;
-						SetAttackPhase(_game.CurrentRound, activeTurn, _playerFleet, _opponentFleet);
-						RefreshPlayerPlacementVisuals();
-						RefreshCombatVisuals();
+			if (_game.CurrentPhase == GamePhase.Placement)
+			{
+					_statusHud?.UpdateSunkShips(0, 0, _playerFleet.TotalShips);
+					_statusHud?.SetPlacementPhase();
+					_fleetOverview?.SetSelectedShip(_activePlacementShip, _playerFleet);
+					_fleetOverview?.ShowPlacementPhase(_playerFleet, isConfirmed: loaded.PlayerPlacementConfirmed);
+					RefreshPlayerPlacementVisuals();
+					RefreshCombatVisuals();
+			}
+			else if (_game.CurrentPhase == GamePhase.Attack)
+			{
+					BoardSide activeTurn = _game.CurrentAttacker ?? _game.FirstParty ?? BoardSide.Player;
+					SetAttackPhase(_game.CurrentRound, activeTurn, _playerFleet, _opponentFleet);
+					RefreshPlayerPlacementVisuals();
+					RefreshCombatVisuals();
 
-						if (activeTurn == BoardSide.Opponent)
-						{
-								RunAiTurnIfNeeded();
-						}
-				}
-				else
-				{
-						UpdateSunkShips(_playerFleet, _opponentFleet);
-						UpdateRound(_game.CurrentRound);
-						RefreshPlayerPlacementVisuals();
-						RefreshCombatVisuals();
-						ShowResultScreenAfterFinish();
-				}
-		}
+					if (activeTurn == BoardSide.Opponent)
+					{
+							RunAiTurnIfNeeded();
+					}
+			}
+			else
+			{
+					UpdateSunkShips(_playerFleet, _opponentFleet);
+					UpdateRound(_game.CurrentRound);
+					RefreshPlayerPlacementVisuals();
+					RefreshCombatVisuals();
+					ShowResultScreenAfterFinish();
+			}
+	}
 
-		public void RequestSave()
-		{
-				SaveRequested?.Invoke();
+	public void RequestSave()
+	{
+			SaveRequested?.Invoke();
 
-				if (_game == null)
-				{
-						return;
-				}
+			if (_game == null)
+			{
+					return;
+			}
 
-				if (_isAiTurnRunning)
-				{
-						ShowTemporaryStatusMessage("Wait for AI turn to finish before saving.");
-						return;
-				}
+			if (_isAiTurnRunning || _isRoundTransitionRunning)
+			{
+					ShowTemporaryStatusMessage("Wait for the current turn transition to finish before saving.");
+					return;
+			}
 
-				ShowSaveSlotsMenu();
-		}
+			ShowSaveSlotsMenu();
+	}
 
-		public void ShowSaveSlotsMenu()
-		{
-				if (_game == null || _isAiTurnRunning)
-				{
-						return;
-				}
+	public void ShowSaveSlotsMenu()
+	{
+			if (_game == null || _isAiTurnRunning || _isRoundTransitionRunning)
+			{
+					return;
+			}
 
-				if (IsSaveSlotsVisible)
-				{
-						_activeSaveSlotsMenu?.RefreshSlots();
-						return;
-				}
+			if (IsSaveSlotsVisible)
+			{
+					_activeSaveSlotsMenu?.RefreshSlots();
+					return;
+			}
 
-				_pendingSavePreviewBytes = CaptureViewportPreviewPng();
+			_pendingSavePreviewBytes = CaptureViewportPreviewPng();
 
-				PackedScene? saveSlotsScene = GD.Load<PackedScene>(SaveSlotsScenePath);
-				if (saveSlotsScene == null)
-				{
-						GD.PushError($"Gamescreen: Failed to load '{SaveSlotsScenePath}'.");
-						return;
-				}
+			PackedScene? saveSlotsScene = GD.Load<PackedScene>(SaveSlotsScenePath);
+			if (saveSlotsScene == null)
+			{
+					GD.PushError($"Gamescreen: Failed to load '{SaveSlotsScenePath}'.");
+					return;
+			}
 
-				SaveSlotsMenu menu = saveSlotsScene.Instantiate<SaveSlotsMenu>();
-				menu.ConfigureForSave();
-				menu.SaveSlotRequested += slotNumber => HandleSaveSlotSelected(menu, slotNumber);
-				menu.Closed += HideSaveSlotsMenu;
+			SaveSlotsMenu menu = saveSlotsScene.Instantiate<SaveSlotsMenu>();
+			menu.ConfigureForSave();
+			menu.SaveSlotRequested += slotNumber => HandleSaveSlotSelected(menu, slotNumber);
+			menu.Closed += HideSaveSlotsMenu;
 
-				CanvasLayer overlayLayer = new()
-				{
-						Name = "SaveSlotsOverlayLayer",
-						Layer = 5
-				};
+			CanvasLayer overlayLayer = new()
+			{
+					Name = "SaveSlotsOverlayLayer",
+					Layer = 5
+			};
 
-				overlayLayer.AddChild(menu);
-				AddChild(overlayLayer);
+			overlayLayer.AddChild(menu);
+			AddChild(overlayLayer);
 
-				_saveSlotsLayer = overlayLayer;
-				_activeSaveSlotsMenu = menu;
-		}
+			_saveSlotsLayer = overlayLayer;
+			_activeSaveSlotsMenu = menu;
+	}
 
-		public void HideSaveSlotsMenu()
-		{
-				if (_saveSlotsLayer != null && IsInstanceValid(_saveSlotsLayer))
-				{
-						_saveSlotsLayer.QueueFree();
-				}
+	public void HideSaveSlotsMenu()
+	{
+			if (_saveSlotsLayer != null && IsInstanceValid(_saveSlotsLayer))
+			{
+					_saveSlotsLayer.QueueFree();
+			}
 
-				_saveSlotsLayer = null;
-				_activeSaveSlotsMenu = null;
-				_pendingSavePreviewBytes = null;
-		}
+			_saveSlotsLayer = null;
+			_activeSaveSlotsMenu = null;
+			_pendingSavePreviewBytes = null;
+	}
 
-		private void HandleSaveSlotSelected(SaveSlotsMenu menu, int slotNumber)
-		{
-				if (_game == null || _isAiTurnRunning)
-				{
-						menu.ShowStatusFeedback("Cannot save while AI is acting.", isError: true);
-						return;
-				}
+	private void HandleSaveSlotSelected(SaveSlotsMenu menu, int slotNumber)
+	{
+			if (_game == null || _isAiTurnRunning || _isRoundTransitionRunning)
+			{
+					menu.ShowStatusFeedback("Cannot save during an active turn transition.", isError: true);
+					return;
+			}
 
-				try
-				{
-						_saveManager.SaveGame(
-								slotNumber,
-								_game,
-								playerPlacementConfirmed: _playerPlacementManager?.IsConfirmed ?? false,
-								aiPlacementConfirmed: _aiPlacementManager?.IsConfirmed ?? false,
-								previewPngBytes: _pendingSavePreviewBytes);
+			try
+			{
+					_saveManager.SaveGame(
+							slotNumber,
+							_game,
+							playerPlacementConfirmed: _playerPlacementManager?.IsConfirmed ?? false,
+							aiPlacementConfirmed: _aiPlacementManager?.IsConfirmed ?? false,
+							previewPngBytes: _pendingSavePreviewBytes);
 
-						menu.RefreshSlots();
-						string relativePath = SaveManager.GetRelativeSlotPath(slotNumber);
-						menu.ShowStatusFeedback($"Game saved to Slot {slotNumber} ({relativePath})!");
-						ShowTemporaryStatusMessage($"Saved to Slot {slotNumber}!");
-				}
-				catch (Exception ex)
-				{
-						GD.PushError($"Gamescreen: Failed to save slot {slotNumber}: {ex.Message}");
-						menu.ShowStatusFeedback($"Failed to save Slot {slotNumber}: {ex.Message}", isError: true);
-				}
-		}
+					menu.RefreshSlots();
+					string relativePath = SaveManager.GetRelativeSlotPath(slotNumber);
+					menu.ShowStatusFeedback($"Game saved to Slot {slotNumber} ({relativePath})!");
+					ShowTemporaryStatusMessage($"Saved to Slot {slotNumber}!");
+			}
+			catch (Exception ex)
+			{
+					GD.PushError($"Gamescreen: Failed to save slot {slotNumber}: {ex.Message}");
+					menu.ShowStatusFeedback($"Failed to save Slot {slotNumber}: {ex.Message}", isError: true);
+			}
+	}
 
-		private byte[]? CaptureViewportPreviewPng()
-		{
-				try
-				{
-						Image? image = GetViewport()?.GetTexture()?.GetImage();
-						if (image == null || image.IsEmpty())
-						{
-								return null;
-						}
+	private byte[]? CaptureViewportPreviewPng()
+	{
+			try
+			{
+					Image? image = GetViewport()?.GetTexture()?.GetImage();
+					if (image == null || image.IsEmpty())
+					{
+							return null;
+					}
 
-						image.Resize(480, 270, Image.Interpolation.Bilinear);
-						return image.SavePngToBuffer();
-				}
-				catch
-				{
-						return null;
-				}
-		}
+					image.Resize(480, 270, Image.Interpolation.Bilinear);
+					return image.SavePngToBuffer();
+			}
+			catch
+			{
+					return null;
+			}
+	}
 
-		private void ShowTemporaryStatusMessage(string message)
-		{
-				if (_saveFeedbackLabel == null)
-				{
-						_saveFeedbackLabel = new Label
-						{
-								Name = "SaveFeedbackLabel",
-								Position = new Vector2(1260f, 134f),
-								Size = new Vector2(628f, 34f),
-								HorizontalAlignment = HorizontalAlignment.Right
-						};
+	private void ShowTemporaryStatusMessage(string message)
+	{
+			if (_saveFeedbackLabel == null)
+			{
+					_saveFeedbackLabel = new Label
+					{
+							Name = "SaveFeedbackLabel",
+							Position = new Vector2(1260f, 134f),
+							Size = new Vector2(628f, 34f),
+							HorizontalAlignment = HorizontalAlignment.Right
+					};
 
-						FontFile? font = GD.Load<FontFile>(FontPath);
-						if (font != null)
-						{
-								_saveFeedbackLabel.AddThemeFontOverride("font", font);
-						}
+					FontFile? font = GD.Load<FontFile>(FontPath);
+					if (font != null)
+					{
+							_saveFeedbackLabel.AddThemeFontOverride("font", font);
+					}
 
-						_saveFeedbackLabel.AddThemeFontSizeOverride("font_size", 22);
-						_saveFeedbackLabel.AddThemeColorOverride("font_color", new Color(0.98f, 0.88f, 0.45f));
-						_saveFeedbackLabel.AddThemeColorOverride("font_outline_color", Colors.Black);
-						_saveFeedbackLabel.AddThemeConstantOverride("outline_size", 4);
-						AddChild(_saveFeedbackLabel);
-				}
+					_saveFeedbackLabel.AddThemeFontSizeOverride("font_size", 22);
+					_saveFeedbackLabel.AddThemeColorOverride("font_color", new Color(0.98f, 0.88f, 0.45f));
+					_saveFeedbackLabel.AddThemeColorOverride("font_outline_color", Colors.Black);
+					_saveFeedbackLabel.AddThemeConstantOverride("outline_size", 4);
+					AddChild(_saveFeedbackLabel);
+			}
 
-				_saveFeedbackLabel.Text = message;
-				_saveFeedbackLabel.Visible = true;
+			_saveFeedbackLabel.Text = message;
+			_saveFeedbackLabel.Visible = true;
 
-				int version = ++_feedbackVersion;
-				SceneTreeTimer timer = GetTree().CreateTimer(2.5);
-				timer.Timeout += () =>
-				{
-						if (version == _feedbackVersion && _saveFeedbackLabel != null && IsInstanceValid(_saveFeedbackLabel))
-						{
-								_saveFeedbackLabel.Visible = false;
-						}
-				};
-		}
+			int version = ++_feedbackVersion;
+			SceneTreeTimer timer = GetTree().CreateTimer(2.5);
+			timer.Timeout += () =>
+			{
+					if (version == _feedbackVersion && _saveFeedbackLabel != null && IsInstanceValid(_saveFeedbackLabel))
+					{
+							_saveFeedbackLabel.Visible = false;
+					}
+			};
+	}
 
 	/// <summary>
 	/// Dynamically renders both equal halves of the rectangular game board (<c>x * 2y</c> square tiles)
@@ -558,22 +558,6 @@ public partial class Gamescreen : Node
 	}
 
 	/// <summary>
-	/// Updates the visual state of a specific board coordinate after an attack or area effect.
-	/// </summary>
-	/// <param name="side">The board half containing the updated tile.</param>
-	/// <param name="x">The zero-based column index.</param>
-	/// <param name="y">The zero-based row index.</param>
-	public void UpdateTileVisual(BoardSide side, int x, int y)
-	{
-		if (_board == null || !_board.GetHalf(side).IsWithinBounds(x, y))
-		{
-			return;
-		}
-
-		RefreshCombatVisuals();
-	}
-
-	/// <summary>
 	/// Sets the HUD to display the ship placement phase.
 	/// </summary>
 	public void SetPlacementPhase()
@@ -591,14 +575,6 @@ public partial class Gamescreen : Node
 	}
 
 	/// <summary>
-	/// Updates the fleet overview during the placement phase using the player's current fleet.
-	/// </summary>
-	public void UpdatePlacementOverview(Fleet playerFleet)
-	{
-		_fleetOverview?.ShowPlacementPhase(playerFleet);
-	}
-
-	/// <summary>
 	/// Sets the HUD to display the attack phase along with the current round and active participant.
 	/// </summary>
 	public void SetAttackPhase(int roundNumber, BoardSide activeTurn)
@@ -612,14 +588,6 @@ public partial class Gamescreen : Node
 	public void SetAttackPhase(int roundNumber, BoardSide activeTurn, Fleet playerFleet, Fleet opponentFleet)
 	{
 		_statusHud?.SetAttackPhase(roundNumber, activeTurn);
-		_fleetOverview?.ShowAttackPhase(playerFleet, opponentFleet);
-	}
-
-	/// <summary>
-	/// Updates the fleet overview during the attack phase to show remaining ships for both sides.
-	/// </summary>
-	public void UpdateAttackOverview(Fleet playerFleet, Fleet opponentFleet)
-	{
 		_fleetOverview?.ShowAttackPhase(playerFleet, opponentFleet);
 	}
 
@@ -655,20 +623,6 @@ public partial class Gamescreen : Node
 		_statusHud?.UpdateFromFleets(playerFleet, opponentFleet);
 		_fleetOverview?.ShowAttackPhase(playerFleet, opponentFleet);
 		RefreshCombatVisuals();
-	}
-
-	/// <summary>
-	/// Returns the UI container node for a specific tile coordinate so later features can update its visual state.
-	/// </summary>
-	public Control? GetTileCell(BoardSide side, int x, int y)
-	{
-		Control[,]? cells = side == BoardSide.Player ? _playerCells : _opponentCells;
-		if (cells == null || x < 0 || y < 0 || x >= cells.GetLength(0) || y >= cells.GetLength(1))
-		{
-			return null;
-		}
-
-		return cells[x, y];
 	}
 
 	private void OnPlacementShipSelected(Ship ship)
@@ -710,46 +664,46 @@ public partial class Gamescreen : Node
 	/// <summary>
 	/// Finalizes the player's ship placement and starts the attack phase (executing the AI's opening turn if selected).
 	/// </summary>
-		private async void OnConfirmPlacementButtonPressed()
+	private async void OnConfirmPlacementButtonPressed()
+{
+	if (_playerPlacementManager == null ||
+		_playerPlacementManager.IsConfirmed ||
+		!_playerPlacementManager.CheckAllShipsPlaced() ||
+		_board == null ||
+		_playerFleet == null ||
+		_opponentFleet == null ||
+		_aiController == null)
 	{
-		if (_playerPlacementManager == null ||
-			_playerPlacementManager.IsConfirmed ||
-			!_playerPlacementManager.CheckAllShipsPlaced() ||
-			_board == null ||
-			_playerFleet == null ||
-			_opponentFleet == null ||
-			_aiController == null)
-		{
-			return;
-		}
-
-		_playerPlacementManager.ConfirmPlacement();
-
-		_activePlacementShip = null;
-		_hoveredPlayerCell = null;
-		_fleetOverview?.SetSelectedShip(null);
-		_fleetOverview?.ShowPlacementPhase(_playerFleet, isConfirmed: true);
-		RefreshPlayerPlacementVisuals();
-		RefreshCombatVisuals();
-
-		if (_game != null && _gameController != null && _playerFleet != null && _opponentFleet != null)
-		{
-			BoardSide startingParty = _gameController.ConfirmPlacementAndStartAttack();
-			SetAttackPhase(_game.CurrentRound, startingParty, _playerFleet, _opponentFleet);
-			PlacementConfirmed?.Invoke();
-
-						await ProcessRoundStartLightningAsync();
-
-						if (IsInsideTree() && !_game.IsFinished && _game.CurrentAttacker == BoardSide.Opponent)
-						{
-								RunAiTurnIfNeeded();
-						}
-
-			return;
-		}
-
-		PlacementConfirmed?.Invoke();
+		return;
 	}
+
+	_playerPlacementManager.ConfirmPlacement();
+
+	_activePlacementShip = null;
+	_hoveredPlayerCell = null;
+	_fleetOverview?.SetSelectedShip(null);
+	_fleetOverview?.ShowPlacementPhase(_playerFleet, isConfirmed: true);
+	RefreshPlayerPlacementVisuals();
+	RefreshCombatVisuals();
+
+	if (_game != null && _gameController != null && _playerFleet != null && _opponentFleet != null)
+	{
+		BoardSide startingParty = _gameController.ConfirmPlacementAndStartAttack();
+		SetAttackPhase(_game.CurrentRound, startingParty, _playerFleet, _opponentFleet);
+		PlacementConfirmed?.Invoke();
+
+					await ProcessRoundStartLightningAsync();
+
+					if (IsInsideTree() && !_game.IsFinished && _game.CurrentAttacker == BoardSide.Opponent)
+					{
+							RunAiTurnIfNeeded();
+					}
+
+		return;
+	}
+
+	PlacementConfirmed?.Invoke();
+}
 
 	/// <summary>
 	/// Clears all placed player ships from the board and restores them to the fleet overview.
@@ -781,9 +735,9 @@ public partial class Gamescreen : Node
 		RefreshPlayerPlacementVisuals();
 	}
 
-		private async void HandleOpponentCellLeftClick(int x, int y)
-		{
-				if (_isAiTurnRunning || _isRoundTransitionRunning || _gameController == null || _game == null || _playerFleet == null || _opponentFleet == null)
+	private async void HandleOpponentCellLeftClick(int x, int y)
+	{
+		if (_isAiTurnRunning || _isRoundTransitionRunning || _gameController == null || _game == null || _playerFleet == null || _opponentFleet == null)
 		{
 			return;
 		}
@@ -796,15 +750,25 @@ public partial class Gamescreen : Node
 
 		SyncCombatHudAndBoard();
 
-				if (!_game.IsFinished && result.RoundAdvanced)
-				{
-						await ProcessRoundStartLightningAsync();
-				}
+		if (result.SpecialAbilityOutcome != null)
+		{
+			await PlayQuadrantAbilityEffectAsync(result.SpecialAbilityOutcome, playerTriggered: true);
+			if (!IsInsideTree())
+			{
+				return;
+			}
+			SyncCombatHudAndBoard();
+		}
 
-				if (IsInsideTree() && !_game.IsFinished && _game.CurrentAttacker == BoardSide.Opponent)
-				{
-						RunAiTurnIfNeeded();
-				}
+		if (!_game.IsFinished && result.RoundAdvanced)
+		{
+			await ProcessRoundStartLightningAsync();
+		}
+
+		if (IsInsideTree() && !_game.IsFinished && _game.CurrentAttacker == BoardSide.Opponent)
+		{
+			RunAiTurnIfNeeded();
+		}
 	}
 
 	private async void RunAiTurnIfNeeded()
@@ -827,12 +791,21 @@ public partial class Gamescreen : Node
 				}
 
 				TurnTransitionResult? step = _gameController.ExecuteSingleAiAttack();
-								SyncCombatHudAndBoard();
+				SyncCombatHudAndBoard();
 
-								if (step != null && !step.IsMatchFinished && step.RoundAdvanced)
-								{
-										await ProcessRoundStartLightningAsync();
-								}
+				if (step?.SpecialAbilityOutcome != null)
+				{
+					await PlayQuadrantAbilityEffectAsync(step.SpecialAbilityOutcome, playerTriggered: false);
+					if (!IsInsideTree())
+					{
+						return;
+					}
+				}
+
+				if (step != null && !step.IsMatchFinished && step.RoundAdvanced)
+				{
+					await ProcessRoundStartLightningAsync();
+				}
 			}
 		}
 		finally
@@ -841,324 +814,347 @@ public partial class Gamescreen : Node
 		}
 	}
 
-
-		private void EnsureLightningCenterBanner()
+	private async Task PlayQuadrantAbilityEffectAsync(MultiAttackOutcome abilityOutcome, bool playerTriggered)
+	{
+		bool wasLocked = _isRoundTransitionRunning;
+		_isRoundTransitionRunning = true;
+		try
 		{
-				if (_lightningCenterBanner != null && IsInstanceValid(_lightningCenterBanner))
-				{
-						return;
-				}
+			string subject = playerTriggered ? "Enemy Quadrant sunk!" : "Your Quadrant sunk!";
+			string message = abilityOutcome.AffectedTileCount > 0
+				? $"{subject} Diagonal strike on {abilityOutcome.AffectedTileCount} corner(s)!"
+				: $"{subject} Diagonal strike triggered!";
 
-				PanelContainer banner = new()
-				{
-						Name = "LightningCenterBanner",
-						MouseFilter = Control.MouseFilterEnum.Ignore,
-						ZIndex = 50,
-						Visible = false
-				};
+			ShowCenteredEventMessage(message, autoHideSeconds: 1.6);
 
-				// Centered across the 1920x1080 gamescreen
-				banner.Position = new Vector2(360f, 24f);
-				banner.CustomMinimumSize = new Vector2(1200f, 110f);
-				banner.Size = new Vector2(1200f, 110f);
+			if (abilityOutcome.AffectedTileCount > 0)
+			{
+				await PlayExplosionSequenceAsync(
+					abilityOutcome.TargetSide,
+					abilityOutcome.TileOutcomes.Select(o => (o.TargetTile.X, o.TargetTile.Y)));
+			}
 
-				StyleBoxFlat panelStyle = new()
-				{
-						BgColor = new Color(0.05f, 0.11f, 0.20f, 0.92f),
-						BorderColor = new Color(0.98f, 0.82f, 0.26f, 0.98f),
-						BorderWidthLeft = 3,
-						BorderWidthTop = 3,
-						BorderWidthRight = 3,
-						BorderWidthBottom = 3,
-						CornerRadiusTopLeft = 10,
-						CornerRadiusTopRight = 10,
-						CornerRadiusBottomLeft = 10,
-						CornerRadiusBottomRight = 10
-				};
-				banner.AddThemeStyleboxOverride("panel", panelStyle);
-
-				Label label = new()
-				{
-						Name = "LightningCenterLabel",
-						HorizontalAlignment = HorizontalAlignment.Center,
-						VerticalAlignment = VerticalAlignment.Center,
-						AutowrapMode = TextServer.AutowrapMode.WordSmart,
-						MouseFilter = Control.MouseFilterEnum.Ignore
-				};
-				label.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-				label.AddThemeConstantOverride("margin_left", 24);
-				label.AddThemeConstantOverride("margin_right", 24);
-				label.AddThemeConstantOverride("margin_top", 12);
-				label.AddThemeConstantOverride("margin_bottom", 12);
-
-				FontFile? font = GD.Load<FontFile>(FontPath);
-				if (font != null)
-				{
-						label.AddThemeFontOverride("font", font);
-				}
-
-				label.AddThemeFontSizeOverride("font_size", 28);
-				label.AddThemeColorOverride("font_color", new Color(1.0f, 0.94f, 0.62f));
-				label.AddThemeColorOverride("font_outline_color", Colors.Black);
-				label.AddThemeConstantOverride("outline_size", 5);
-
-				banner.AddChild(label);
-				AddChild(banner);
-
-				_lightningCenterBanner = banner;
-				_lightningCenterLabel = label;
+			if (IsInsideTree())
+			{
+				SyncCombatHudAndBoard();
+			}
 		}
-
-		private void ShowCenteredEventMessage(string message, double? autoHideSeconds = null)
+		finally
 		{
-				if (!IsInsideTree() || string.IsNullOrWhiteSpace(message))
-				{
-						return;
-				}
-
-				EnsureLightningCenterBanner();
-				if (_lightningCenterBanner == null || _lightningCenterLabel == null)
-				{
-						return;
-				}
-
-				int version = ++_lightningBannerVersion;
-				_lightningCenterLabel.Text = message;
-				_lightningCenterBanner.Visible = true;
-
-				if (autoHideSeconds.HasValue && autoHideSeconds.Value > 0)
-				{
-						SceneTreeTimer timer = GetTree().CreateTimer(autoHideSeconds.Value);
-						timer.Timeout += () =>
-						{
-								if (IsInsideTree() &&
-									version == _lightningBannerVersion &&
-									_lightningCenterBanner != null &&
-									IsInstanceValid(_lightningCenterBanner))
-								{
-										_lightningCenterBanner.Visible = false;
-								}
-						};
-				}
+			_isRoundTransitionRunning = wasLocked;
 		}
+	}
+	private void EnsureLightningCenterBanner()
+	{
+			if (_lightningCenterBanner != null && IsInstanceValid(_lightningCenterBanner))
+			{
+					return;
+			}
 
-		private void HideCenteredEventMessage()
-		{
-				_lightningBannerVersion++;
-				if (_lightningCenterBanner != null && IsInstanceValid(_lightningCenterBanner))
-				{
-						_lightningCenterBanner.Visible = false;
-				}
-		}
+			PanelContainer banner = new()
+			{
+					Name = "LightningCenterBanner",
+					MouseFilter = Control.MouseFilterEnum.Ignore,
+					ZIndex = 50,
+					Visible = false
+			};
 
-		private async Task PlayExplosionSequenceAsync(
-				BoardSide targetSide,
-				IEnumerable<(int X, int Y)> coords)
-		{
-				if (!IsInsideTree() || _currentTileSize <= 0)
-				{
-						return;
-				}
+			// Centered across the 1920x1080 gamescreen
+			banner.Position = new Vector2(360f, 24f);
+			banner.CustomMinimumSize = new Vector2(1200f, 110f);
+			banner.Size = new Vector2(1200f, 110f);
 
-				Control? effectsLayer = targetSide == BoardSide.Opponent
-						? _opponentEffectsLayer
-						: _playerEffectsLayer;
+			StyleBoxFlat panelStyle = new()
+			{
+					BgColor = new Color(0.05f, 0.11f, 0.20f, 0.92f),
+					BorderColor = new Color(0.98f, 0.82f, 0.26f, 0.98f),
+					BorderWidthLeft = 3,
+					BorderWidthTop = 3,
+					BorderWidthRight = 3,
+					BorderWidthBottom = 3,
+					CornerRadiusTopLeft = 10,
+					CornerRadiusTopRight = 10,
+					CornerRadiusBottomLeft = 10,
+					CornerRadiusBottomRight = 10
+			};
+			banner.AddThemeStyleboxOverride("panel", panelStyle);
 
-				if (effectsLayer == null || !IsInstanceValid(effectsLayer))
-				{
-						return;
-				}
+			Label label = new()
+			{
+					Name = "LightningCenterLabel",
+					HorizontalAlignment = HorizontalAlignment.Center,
+					VerticalAlignment = VerticalAlignment.Center,
+					AutowrapMode = TextServer.AutowrapMode.WordSmart,
+					MouseFilter = Control.MouseFilterEnum.Ignore
+			};
+			label.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+			label.AddThemeConstantOverride("margin_left", 24);
+			label.AddThemeConstantOverride("margin_right", 24);
+			label.AddThemeConstantOverride("margin_top", 12);
+			label.AddThemeConstantOverride("margin_bottom", 12);
 
-				Texture2D?[] frames = { _explosion1Texture, _explosion2Texture, _explosion3Texture };
-				if (frames.All(t => t == null))
-				{
-						return;
-				}
+			FontFile? font = GD.Load<FontFile>(FontPath);
+			if (font != null)
+			{
+					label.AddThemeFontOverride("font", font);
+			}
 
-				List<(int X, int Y)> uniqueCoords = coords.Distinct().ToList();
-				if (uniqueCoords.Count == 0)
-				{
-						return;
-				}
+			label.AddThemeFontSizeOverride("font_size", 28);
+			label.AddThemeColorOverride("font_color", new Color(1.0f, 0.94f, 0.62f));
+			label.AddThemeColorOverride("font_outline_color", Colors.Black);
+			label.AddThemeConstantOverride("outline_size", 5);
 
-				int step = _currentTileSize + GridGap;
-				float size = _currentTileSize * 0.92f;
-				float offset = (_currentTileSize - size) / 2f;
+			banner.AddChild(label);
+			AddChild(banner);
 
-				List<TextureRect> sprites = new(uniqueCoords.Count);
-				foreach ((int x, int y) in uniqueCoords)
-				{
-						TextureRect sprite = new()
-						{
-								Texture = frames.FirstOrDefault(t => t != null),
-								Position = new Vector2(x * step + offset, y * step + offset),
-								Size = new Vector2(size, size),
-								ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-								StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-								ZIndex = 20,
-								MouseFilter = Control.MouseFilterEnum.Ignore
-						};
-						effectsLayer.AddChild(sprite);
-						sprites.Add(sprite);
-				}
+			_lightningCenterBanner = banner;
+			_lightningCenterLabel = label;
+	}
 
-				try
-				{
-						foreach (Texture2D? frame in frames)
-						{
-								if (!IsInsideTree() || frame == null)
-								{
-										continue;
-								}
+	private void ShowCenteredEventMessage(string message, double? autoHideSeconds = null)
+	{
+			if (!IsInsideTree() || string.IsNullOrWhiteSpace(message))
+			{
+					return;
+			}
 
-								foreach (TextureRect sprite in sprites)
-								{
-										if (IsInstanceValid(sprite))
-										{
-												sprite.Texture = frame;
-										}
-								}
+			EnsureLightningCenterBanner();
+			if (_lightningCenterBanner == null || _lightningCenterLabel == null)
+			{
+					return;
+			}
 
-								await ToSignal(GetTree().CreateTimer(ExplosionFrameDurationSeconds), SceneTreeTimer.SignalName.Timeout);
-						}
-				}
-				finally
-				{
-						foreach (TextureRect sprite in sprites)
-						{
-								if (IsInstanceValid(sprite))
-								{
-										sprite.QueueFree();
-								}
-						}
-				}
-		}
+			int version = ++_lightningBannerVersion;
+			_lightningCenterLabel.Text = message;
+			_lightningCenterBanner.Visible = true;
 
-		private static string FormatPartyLightning(string partyLabel, object? partyEvent, MultiAttackOutcome? strike)
-		{
-				if (strike != null && strike.TileOutcomes.Count > 0)
-				{
-						var center = strike.TileOutcomes[0].TargetTile;
-						return $"{partyLabel}: ({center.X},{center.Y})";
-				}
+			if (autoHideSeconds.HasValue && autoHideSeconds.Value > 0)
+			{
+					SceneTreeTimer timer = GetTree().CreateTimer(autoHideSeconds.Value);
+					timer.Timeout += () =>
+					{
+							if (IsInsideTree() &&
+								version == _lightningBannerVersion &&
+								_lightningCenterBanner != null &&
+								IsInstanceValid(_lightningCenterBanner))
+							{
+									_lightningCenterBanner.Visible = false;
+							}
+					};
+			}
+	}
 
-				if (partyEvent != null)
-				{
-						var type = partyEvent.GetType();
-						string? messageType = type.GetProperty("MessageType")?.GetValue(partyEvent)?.ToString();
-						string? errorText = type.GetProperty("Error")?.GetValue(partyEvent)?.ToString();
+	private void HideCenteredEventMessage()
+	{
+			_lightningBannerVersion++;
+			if (_lightningCenterBanner != null && IsInstanceValid(_lightningCenterBanner))
+			{
+					_lightningCenterBanner.Visible = false;
+			}
+	}
 
-						if (string.Equals(messageType, "NO_LIGHTNING", StringComparison.OrdinalIgnoreCase))
-						{
-								return $"{partyLabel}: No lightning";
-						}
+	private async Task PlayExplosionSequenceAsync(
+			BoardSide targetSide,
+			IEnumerable<(int X, int Y)> coords)
+	{
+			if (!IsInsideTree() || _currentTileSize <= 0)
+			{
+					return;
+			}
 
-						if (string.Equals(messageType, "REQUEST_ERROR", StringComparison.OrdinalIgnoreCase))
-						{
-								return string.IsNullOrWhiteSpace(errorText)
-										? $"{partyLabel}: Request error"
-										: $"{partyLabel}: Error ({errorText})";
-						}
+			Control? effectsLayer = targetSide == BoardSide.Opponent
+					? _opponentEffectsLayer
+					: _playerEffectsLayer;
 
-						string? statusMessage = type.GetProperty("StatusMessage")?.GetValue(partyEvent)?.ToString();
-						if (!string.IsNullOrWhiteSpace(statusMessage))
-						{
-								return $"{partyLabel}: {statusMessage}";
-						}
-				}
+			if (effectsLayer == null || !IsInstanceValid(effectsLayer))
+			{
+					return;
+			}
 
-				return $"{partyLabel}: No lightning";
-		}
+			Texture2D?[] frames = { _explosion1Texture, _explosion2Texture, _explosion3Texture };
+			if (frames.All(t => t == null))
+			{
+					return;
+			}
 
-		private async Task ProcessRoundStartLightningAsync()
-		{
-				if (_isRoundTransitionRunning || _gameController == null || _game == null)
-				{
-						return;
-				}
+			List<(int X, int Y)> uniqueCoords = coords.Distinct().ToList();
+			if (uniqueCoords.Count == 0)
+			{
+					return;
+			}
 
-				_isRoundTransitionRunning = true;
-				try
-				{
-						ShowCenteredEventMessage($"Round {_game.CurrentRound}: Checking lightning...");
-						await ToSignal(GetTree().CreateTimer(LightningStepDelaySeconds), SceneTreeTimer.SignalName.Timeout);
-						if (!IsInsideTree())
-						{
-								return;
-						}
+			int step = _currentTileSize + GridGap;
+			float size = _currentTileSize * 0.92f;
+			float offset = (_currentTileSize - size) / 2f;
 
-						RoundLightningExecutionResult execution = await _gameController.ProcessRoundStartLightningAsync();
-						if (!IsInsideTree())
-						{
-								return;
-						}
+			List<TextureRect> sprites = new(uniqueCoords.Count);
+			foreach ((int x, int y) in uniqueCoords)
+			{
+					TextureRect sprite = new()
+					{
+							Texture = frames.FirstOrDefault(t => t != null),
+							Position = new Vector2(x * step + offset, y * step + offset),
+							Size = new Vector2(size, size),
+							ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+							StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+							ZIndex = 20,
+							MouseFilter = Control.MouseFilterEnum.Ignore
+					};
+					effectsLayer.AddChild(sprite);
+					sprites.Add(sprite);
+			}
 
-						if (execution.ServerResult.WasAttempted)
-						{
-								if (execution.PlayerStrikeOutcome != null)
-								{
-										await PlayExplosionSequenceAsync(
-												BoardSide.Player,
-												execution.PlayerStrikeOutcome.TileOutcomes.Select(o => (o.TargetTile.X, o.TargetTile.Y)));
-								}
+			try
+			{
+					foreach (Texture2D? frame in frames)
+					{
+							if (!IsInsideTree() || frame == null)
+							{
+									continue;
+							}
 
-								if (!IsInsideTree())
-								{
-										return;
-								}
+							foreach (TextureRect sprite in sprites)
+							{
+									if (IsInstanceValid(sprite))
+									{
+											sprite.Texture = frame;
+									}
+							}
 
-								if (execution.AiStrikeOutcome != null)
-								{
-										await PlayExplosionSequenceAsync(
-												BoardSide.Opponent,
-												execution.AiStrikeOutcome.TileOutcomes.Select(o => (o.TargetTile.X, o.TargetTile.Y)));
-								}
+							await ToSignal(GetTree().CreateTimer(ExplosionFrameDurationSeconds), SceneTreeTimer.SignalName.Timeout);
+					}
+			}
+			finally
+			{
+					foreach (TextureRect sprite in sprites)
+					{
+							if (IsInstanceValid(sprite))
+							{
+									sprite.QueueFree();
+							}
+					}
+			}
+	}
 
-								if (!IsInsideTree())
-								{
-										return;
-								}
+	private static string FormatPartyLightning(string partyLabel, LightningEvent? partyEvent, MultiAttackOutcome? strike)
+	{
+			if (strike != null && strike.TileOutcomes.Count > 0)
+			{
+					Tile center = strike.TileOutcomes[0].TargetTile;
+					return $"{partyLabel}: ({center.X},{center.Y})";
+			}
 
-								SyncCombatHudAndBoard();
+			if (partyEvent != null)
+			{
+					return partyEvent.Status switch
+					{
+							LightningStatus.LightningStruck when partyEvent.TargetX.HasValue && partyEvent.TargetY.HasValue =>
+									$"{partyLabel}: ({partyEvent.TargetX.Value},{partyEvent.TargetY.Value})",
+							LightningStatus.NoLightning =>
+									$"{partyLabel}: No lightning",
+							LightningStatus.RequestError =>
+									string.IsNullOrWhiteSpace(partyEvent.ErrorMessage)
+											? $"{partyLabel}: Request error"
+											: $"{partyLabel}: Error ({partyEvent.ErrorMessage})",
+							LightningStatus.ConnectionFailed =>
+									$"{partyLabel}: Server unavailable",
+							_ =>
+									$"{partyLabel}: {partyEvent.StatusMessage}"
+					};
+			}
 
-								string message;
-								if (execution.ServerResult.ConnectionFailed)
-								{
-										message = $"Round {execution.RoundNumber}: Lightning server unavailable";
-								}
-								else if (!execution.HasAnyStrike &&
-										 string.Equals(execution.ServerResult.PlayerEvent?.GetType().GetProperty("MessageType")?.GetValue(execution.ServerResult.PlayerEvent)?.ToString(), "NO_LIGHTNING", StringComparison.OrdinalIgnoreCase) &&
-										 string.Equals(execution.ServerResult.AiEvent?.GetType().GetProperty("MessageType")?.GetValue(execution.ServerResult.AiEvent)?.ToString(), "NO_LIGHTNING", StringComparison.OrdinalIgnoreCase))
-								{
-										message = $"Round {execution.RoundNumber}: No lightning";
-								}
-								else
-								{
-										string playerPart = FormatPartyLightning("Player", execution.ServerResult.PlayerEvent, execution.PlayerStrikeOutcome);
-										string aiPart = FormatPartyLightning("AI", execution.ServerResult.AiEvent, execution.AiStrikeOutcome);
-										message = $"Round {execution.RoundNumber}: {playerPart} | {aiPart}";
-								}
+			return $"{partyLabel}: No lightning";
+	}
 
-								ShowCenteredEventMessage(message);
+	private async Task ProcessRoundStartLightningAsync()
+	{
+			if (_isRoundTransitionRunning || _gameController == null || _game == null)
+			{
+					return;
+			}
 
-								await ToSignal(GetTree().CreateTimer(LightningStepDelaySeconds), SceneTreeTimer.SignalName.Timeout);
-								if (!IsInsideTree())
-								{
-										return;
-								}
-						}
-						else
-						{
-								SyncCombatHudAndBoard();
-						}
+			_isRoundTransitionRunning = true;
+			try
+			{
+					ShowCenteredEventMessage($"Round {_game.CurrentRound}: Checking lightning...");
+					await ToSignal(GetTree().CreateTimer(LightningStepDelaySeconds), SceneTreeTimer.SignalName.Timeout);
+					if (!IsInsideTree())
+					{
+							return;
+					}
 
-						HideCenteredEventMessage();
-				}
-				finally
-				{
-						_isRoundTransitionRunning = false;
-				}
-		}
+					RoundLightningExecutionResult execution = await _gameController.ProcessRoundStartLightningAsync();
+					if (!IsInsideTree())
+					{
+							return;
+					}
+
+					if (execution.ServerResult.WasAttempted)
+					{
+							if (execution.PlayerStrikeOutcome != null)
+							{
+									await PlayExplosionSequenceAsync(
+											BoardSide.Player,
+											execution.PlayerStrikeOutcome.TileOutcomes.Select(o => (o.TargetTile.X, o.TargetTile.Y)));
+							}
+
+							if (!IsInsideTree())
+							{
+									return;
+							}
+
+							if (execution.AiStrikeOutcome != null)
+							{
+									await PlayExplosionSequenceAsync(
+											BoardSide.Opponent,
+											execution.AiStrikeOutcome.TileOutcomes.Select(o => (o.TargetTile.X, o.TargetTile.Y)));
+							}
+
+							if (!IsInsideTree())
+							{
+									return;
+							}
+
+							SyncCombatHudAndBoard();
+
+							string message;
+							if (execution.ServerResult.ConnectionFailed)
+							{
+									message = $"Round {execution.RoundNumber}: Lightning server unavailable";
+							}
+							else if (!execution.HasAnyStrike &&
+									 execution.ServerResult.PlayerEvent.Status == LightningStatus.NoLightning &&
+									 execution.ServerResult.AiEvent.Status == LightningStatus.NoLightning)
+							{
+									message = $"Round {execution.RoundNumber}: No lightning";
+							}
+							else
+							{
+									string playerPart = FormatPartyLightning("Player", execution.ServerResult.PlayerEvent, execution.PlayerStrikeOutcome);
+									string aiPart = FormatPartyLightning("AI", execution.ServerResult.AiEvent, execution.AiStrikeOutcome);
+									message = $"Round {execution.RoundNumber}: {playerPart} | {aiPart}";
+							}
+
+							ShowCenteredEventMessage(message);
+
+							await ToSignal(GetTree().CreateTimer(LightningStepDelaySeconds), SceneTreeTimer.SignalName.Timeout);
+							if (!IsInsideTree())
+							{
+									return;
+							}
+					}
+					else
+					{
+							SyncCombatHudAndBoard();
+					}
+
+					HideCenteredEventMessage();
+			}
+			finally
+			{
+					_isRoundTransitionRunning = false;
+			}
+	}
 	private void SyncCombatHudAndBoard()
 	{
 		if (_game == null || _playerFleet == null || _opponentFleet == null)
@@ -1200,43 +1196,43 @@ public partial class Gamescreen : Node
 				};
 		}
 
-		private void HandlePlayerCellLeftClick(int x, int y)
+	private void HandlePlayerCellLeftClick(int x, int y)
+{
+	if (_playerPlacementManager == null || _playerPlacementManager.IsConfirmed || _board == null || _playerFleet == null)
 	{
-		if (_playerPlacementManager == null || _playerPlacementManager.IsConfirmed || _board == null || _playerFleet == null)
-		{
-			return;
-		}
+		return;
+	}
 
-		Tile clickedTile = _board.PlayerHalf.GetTile(x, y);
-		Ship? existingShipAtTile = _playerFleet.GetShipAt(clickedTile);
+	Tile clickedTile = _board.PlayerHalf.GetTile(x, y);
+	Ship? existingShipAtTile = _playerFleet.GetShipAt(clickedTile);
 
-		// Clicking a different placed ship always selects it for moving or rotating
-		if (existingShipAtTile != null && !ReferenceEquals(existingShipAtTile, _activePlacementShip))
-		{
-			_activePlacementShip = existingShipAtTile;
-			_fleetOverview?.SetSelectedShip(_activePlacementShip, _playerFleet);
-			RefreshPlayerPlacementVisuals();
-			return;
-		}
-
-		if (_activePlacementShip == null)
-		{
-			return;
-		}
-
-		bool placedOrMoved = _activePlacementShip.IsPlaced
-			? _playerPlacementManager.RepositionShip(_activePlacementShip, x, y)
-			: _playerPlacementManager.PlaceShip(_activePlacementShip, x, y, _activePlacementShip.Orientation);
-
-		if (!placedOrMoved)
-		{
-			return;
-		}
-
-		_activePlacementShip = _playerFleet.Ships.FirstOrDefault(s => !s.IsPlaced);
+	// Clicking a different placed ship always selects it for moving or rotating
+	if (existingShipAtTile != null && !ReferenceEquals(existingShipAtTile, _activePlacementShip))
+	{
+		_activePlacementShip = existingShipAtTile;
 		_fleetOverview?.SetSelectedShip(_activePlacementShip, _playerFleet);
 		RefreshPlayerPlacementVisuals();
+		return;
 	}
+
+	if (_activePlacementShip == null)
+	{
+		return;
+	}
+
+	bool placedOrMoved = _activePlacementShip.IsPlaced
+		? _playerPlacementManager.RepositionShip(_activePlacementShip, x, y)
+		: _playerPlacementManager.PlaceShip(_activePlacementShip, x, y, _activePlacementShip.Orientation);
+
+	if (!placedOrMoved)
+	{
+		return;
+	}
+
+	_activePlacementShip = _playerFleet.Ships.FirstOrDefault(s => !s.IsPlaced);
+	_fleetOverview?.SetSelectedShip(_activePlacementShip, _playerFleet);
+	RefreshPlayerPlacementVisuals();
+}
 
 	private Control EnsureOverlayLayer(Control? existingLayer, string layerName, Vector2 position, Vector2 size)
 	{

@@ -185,10 +185,7 @@ public class AIKnowledge
 
         if (sunkShipType != null && cluster.Count > sunkShipType.TileCount)
         {
-            cluster = cluster
-                .OrderBy(pos => Math.Abs(pos.X - x) + Math.Abs(pos.Y - y))
-                .Take(sunkShipType.TileCount)
-                .ToList();
+            cluster = ResolveSunkShipTiles(cluster, x, y, sunkShipType);
         }
 
         foreach ((int cx, int cy) in cluster)
@@ -220,6 +217,148 @@ public class AIKnowledge
                 _sunkShipTypes.Add(removed);
             }
         }
+    }
+
+    private static List<(int X, int Y)> ResolveSunkShipTiles(
+        List<(int X, int Y)> cluster,
+        int lastX,
+        int lastY,
+        ShipType sunkShipType)
+    {
+        HashSet<(int X, int Y)> clusterSet = new(cluster);
+        List<List<(int X, int Y)>> candidates = new();
+
+        if (sunkShipType.IsQuadrant)
+        {
+            for (int dx = -1; dx <= 0; dx++)
+            {
+                for (int dy = -1; dy <= 0; dy++)
+                {
+                    int sx = lastX + dx;
+                    int sy = lastY + dy;
+                    List<(int X, int Y)> square = new(4)
+                    {
+                        (sx, sy),
+                        (sx + 1, sy),
+                        (sx, sy + 1),
+                        (sx + 1, sy + 1)
+                    };
+
+                    if (square.All(clusterSet.Contains))
+                    {
+                        candidates.Add(square);
+                    }
+                }
+            }
+        }
+        else
+        {
+            int len = sunkShipType.Length;
+            if (len == 1)
+            {
+                candidates.Add(new List<(int X, int Y)> { (lastX, lastY) });
+            }
+            else
+            {
+                for (int startX = lastX - len + 1; startX <= lastX; startX++)
+                {
+                    List<(int X, int Y)> horizontal = new(len);
+                    for (int i = 0; i < len; i++)
+                    {
+                        horizontal.Add((startX + i, lastY));
+                    }
+
+                    if (horizontal.All(clusterSet.Contains))
+                    {
+                        candidates.Add(horizontal);
+                    }
+                }
+
+                for (int startY = lastY - len + 1; startY <= lastY; startY++)
+                {
+                    List<(int X, int Y)> vertical = new(len);
+                    for (int i = 0; i < len; i++)
+                    {
+                        vertical.Add((lastX, startY + i));
+                    }
+
+                    if (vertical.All(clusterSet.Contains))
+                    {
+                        candidates.Add(vertical);
+                    }
+                }
+            }
+        }
+
+        if (candidates.Count == 1)
+        {
+            return candidates[0];
+        }
+
+        if (candidates.Count > 1)
+        {
+            return candidates
+                .OrderBy(cand => ScoreCandidateSplit(clusterSet, cand))
+                .First();
+        }
+
+        return cluster
+            .OrderBy(pos => Math.Abs(pos.X - lastX) + Math.Abs(pos.Y - lastY))
+            .Take(sunkShipType.TileCount)
+            .ToList();
+    }
+
+    private static (int Components, int BorderTouches) ScoreCandidateSplit(
+        HashSet<(int X, int Y)> clusterSet,
+        List<(int X, int Y)> candidate)
+    {
+        HashSet<(int X, int Y)> candidateSet = new(candidate);
+        HashSet<(int X, int Y)> remaining = new(clusterSet);
+        remaining.ExceptWith(candidateSet);
+
+        int components = 0;
+        HashSet<(int X, int Y)> visited = new();
+        int[] dx = { -1, 1, 0, 0 };
+        int[] dy = { 0, 0, -1, 1 };
+
+        foreach ((int X, int Y) cell in remaining)
+        {
+            if (!visited.Add(cell))
+            {
+                continue;
+            }
+
+            components++;
+            Queue<(int X, int Y)> queue = new();
+            queue.Enqueue(cell);
+
+            while (queue.Count > 0)
+            {
+                (int cx, int cy) = queue.Dequeue();
+                for (int i = 0; i < 4; i++)
+                {
+                    (int X, int Y) next = (cx + dx[i], cy + dy[i]);
+                    if (remaining.Contains(next) && visited.Add(next))
+                    {
+                        queue.Enqueue(next);
+                    }
+                }
+            }
+        }
+
+        int borderTouches = 0;
+        foreach ((int cx, int cy) in candidate)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                if (remaining.Contains((cx + dx[i], cy + dy[i])))
+                {
+                    borderTouches++;
+                }
+            }
+        }
+
+        return (components, borderTouches);
     }
 
     private List<(int X, int Y)> CollectConnectedHits(int startX, int startY)
@@ -256,7 +395,7 @@ public class AIKnowledge
         return visited;
     }
 
-/// <summary>
+    /// <summary>
     /// Reconstructs permitted AI attack observations from the restored player board half and fleet
     /// without inspecting any unattacked ship positions.
     /// </summary>

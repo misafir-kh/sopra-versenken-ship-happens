@@ -123,7 +123,6 @@ public class AIController
             for (int y = 0; y < half.Height; y++)
             {
                 candidates.Add((x, y, Orientation.Horizontal));
-                if (!ship.Type.IsQuadrant)
                 {
                     candidates.Add((x, y, Orientation.Vertical));
                 }

@@ -72,7 +72,7 @@ public partial class FleetOverview : PanelContainer
 
         StyleBoxEmpty emptyStyle = new();
         AddThemeStyleboxOverride("panel", emptyStyle);
-        CustomMinimumSize = new Vector2(360f, 0f);
+        CustomMinimumSize = new Vector2(400f, 0f);
 
         VBoxContainer? listRoot = FindChild("OverviewList", recursive: true, owned: false) as VBoxContainer;
         if (listRoot == null)
