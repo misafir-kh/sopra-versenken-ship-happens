@@ -484,6 +484,71 @@ public class AttackManager
         return ship != null && ship.IsSunk();
     }
 
+    /// <summary>
+    /// Determines the up to four diagonal corner coordinates outside a <paramref name="ship"/>
+    /// on its own board half and maps them onto the defender's board half.
+    /// Out-of-bounds coordinates on the defending half are ignored.
+    /// </summary>
+    public IReadOnlyList<(int X, int Y)> GetQuadrantSpecialAbilityCoordinates(
+        BoardSide attackerSide,
+        Ship sunkShip)
+    {
+        ArgumentNullException.ThrowIfNull(sunkShip);
+
+        if (!sunkShip.IsPlaced || !sunkShip.Type.IsQuadrant)
+        {
+            return Array.Empty<(int X, int Y)>();
+        }
+
+        BoardHalf defenderHalf = GetTargetHalf(attackerSide);
+        int x = sunkShip.StartX;
+        int y = sunkShip.StartY;
+
+        // Only the 4 outer diagonal corner coordinates of the 2x2 ship block
+        (int X, int Y)[] outerCorners =
+        {
+            (x - 1, y - 1),
+            (x + 2, y - 1),
+            (x + 2, y + 2),
+            (x - 1, y + 2)
+        };
+
+        List<(int X, int Y)> mappedTargets = new(4);
+        foreach ((int cx, int cy) in outerCorners)
+        {
+            if (defenderHalf.IsWithinBounds(cx, cy))
+            {
+                mappedTargets.Add((cx, cy));
+            }
+        }
+
+        return mappedTargets.AsReadOnly();
+    }
+
+    /// <summary>
+    /// Executes the quadrant ship's sinking special ability against the opposing board half
+    /// when <paramref name="sunkShip"/> is a newly sunk quadrant ship.
+    /// </summary>
+    public MultiAttackOutcome? ExecuteQuadrantSunkSpecialAbility(
+        BoardSide attackerSide,
+        Ship? sunkShip,
+        bool isNewlySunk)
+    {
+        if (!isNewlySunk || sunkShip == null || !sunkShip.Type.IsQuadrant)
+        {
+            return null;
+        }
+
+        IReadOnlyList<(int X, int Y)> targets = GetQuadrantSpecialAbilityCoordinates(attackerSide, sunkShip);
+        if (targets.Count == 0)
+        {
+            return null;
+        }
+
+        BoardSide targetSide = GetOpposingSide(attackerSide);
+        return ExecuteSpecialAbilityAttack(targetSide, targets);
+    }
+
     private static BoardSide GetOpposingSide(BoardSide side)
     {
         return side == BoardSide.Player ? BoardSide.Opponent : BoardSide.Player;

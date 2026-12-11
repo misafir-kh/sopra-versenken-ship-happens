@@ -44,6 +44,11 @@ public class TurnTransitionResult
     public int CurrentRound { get; }
 
     /// <summary>
+    /// Gets the multi-attack outcome of a triggered ship special ability (e.g. quadrant ship sunk), if any.
+    /// </summary>
+    public MultiAttackOutcome? SpecialAbilityOutcome { get; }
+
+    /// <summary>
     /// Initializes a new <see cref="TurnTransitionResult"/> instance.
     /// </summary>
     public TurnTransitionResult(
@@ -53,7 +58,8 @@ public class TurnTransitionResult
         bool roundAdvanced,
         bool isMatchFinished,
         BoardSide? nextAttacker,
-        int currentRound)
+        int currentRound,
+        MultiAttackOutcome? specialAbilityOutcome = null)
     {
         ArgumentNullException.ThrowIfNull(outcome);
 
@@ -64,5 +70,6 @@ public class TurnTransitionResult
         IsMatchFinished = isMatchFinished;
         NextAttacker = nextAttacker;
         CurrentRound = currentRound;
+        SpecialAbilityOutcome = specialAbilityOutcome;
     }
 }
