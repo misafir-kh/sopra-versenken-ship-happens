@@ -699,6 +699,11 @@ public partial class Gamescreen : Node
 			return;
 		}
 
+		if (_playerFleet != null)
+		{
+			_fleetOverview?.SetSelectedShip(_activePlacementShip, _playerFleet);
+		}
+
 		RefreshPlayerPlacementVisuals();
 	}
 
@@ -1359,6 +1364,30 @@ public partial class Gamescreen : Node
 			Control holder = CreateShipVisualHolder(ship, useSunkTexture: ship.IsSunk(), highlightAsSelected: isSelected);
 			_playerShipsLayer.AddChild(holder);
 		}
+
+		if (_activePlacementShip != null &&
+			!_activePlacementShip.IsPlaced &&
+			_playerPlacementManager != null &&
+			!_playerPlacementManager.IsConfirmed &&
+			_board != null &&
+			_hoveredPlayerCell is var (hx, hy) &&
+			_board.PlayerHalf.IsWithinBounds(hx, hy))
+		{
+			bool isValid = _playerPlacementManager.ValidatePlacement(
+				_activePlacementShip,
+				hx,
+				hy,
+				_activePlacementShip.Orientation);
+			Control ghostHolder = CreateShipVisualHolder(
+				_activePlacementShip,
+				useSunkTexture: false,
+				highlightAsSelected: false,
+				overrideStartX: hx,
+				overrideStartY: hy,
+				isGhostPreview: true,
+				isGhostValid: isValid);
+			_playerShipsLayer.AddChild(ghostHolder);
+		}
 	}
 
 	private void RenderSunkOpponentShips()
@@ -1378,9 +1407,18 @@ public partial class Gamescreen : Node
 		}
 	}
 
-	private Control CreateShipVisualHolder(Ship ship, bool useSunkTexture, bool highlightAsSelected)
+	private Control CreateShipVisualHolder(
+		Ship ship,
+		bool useSunkTexture,
+		bool highlightAsSelected,
+		int? overrideStartX = null,
+		int? overrideStartY = null,
+		bool isGhostPreview = false,
+		bool isGhostValid = true)
 	{
 		int step = _currentTileSize + GridGap;
+		int startX = overrideStartX ?? ship.StartX;
+		int startY = overrideStartY ?? ship.StartY;
 		int cols = ship.Type.IsQuadrant
 			? 2
 			: (ship.Orientation == Orientation.Horizontal ? ship.Type.Length : 1);
@@ -1393,7 +1431,7 @@ public partial class Gamescreen : Node
 
 		Control holder = new()
 		{
-			Position = new Vector2(ship.StartX * step, ship.StartY * step),
+			Position = new Vector2(startX * step, startY * step),
 			Size = new Vector2(width, height),
 			MouseFilter = Control.MouseFilterEnum.Ignore
 		};
@@ -1406,7 +1444,13 @@ public partial class Gamescreen : Node
 			MouseFilter = Control.MouseFilterEnum.Ignore
 		};
 
-		if (highlightAsSelected)
+		if (isGhostPreview)
+		{
+			sprite.Modulate = isGhostValid
+				? new Color(0.75f, 1.0f, 0.82f, 0.68f)
+				: new Color(1.0f, 0.55f, 0.55f, 0.62f);
+		}
+		else if (highlightAsSelected)
 		{
 			sprite.Modulate = new Color(1.0f, 0.95f, 0.65f, 0.82f);
 		}
@@ -1415,8 +1459,14 @@ public partial class Gamescreen : Node
 			sprite.Modulate = new Color(0.92f, 0.72f, 0.72f, 0.96f);
 		}
 
-		// Ship textures are drawn vertically by default; rotate 90° when placed horizontally
-		if (!ship.Type.IsQuadrant && ship.Type.Length >= 1 && ship.Orientation == Orientation.Horizontal)
+		if (ship.Type.IsQuadrant)
+		{
+			sprite.Size = new Vector2(width, height);
+			sprite.PivotOffset = new Vector2(width / 2f, height / 2f);
+			sprite.Position = Vector2.Zero;
+			sprite.RotationDegrees = ship.Orientation == Orientation.Vertical ? 90f : 0f;
+		}
+		else if (ship.Type.Length >= 1 && ship.Orientation == Orientation.Horizontal)
 		{
 			sprite.Size = new Vector2(height, width);
 			sprite.PivotOffset = new Vector2(height / 2f, width / 2f);

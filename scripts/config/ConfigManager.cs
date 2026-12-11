@@ -147,12 +147,21 @@ public class ConfigManager
                 return false;
             }
 
-            if (ship.Length > config.BoardHalfWidth && ship.Length > config.BoardHalfHeight)
+            bool isQuadrant = ship.Name.Contains("Quadrant", StringComparison.OrdinalIgnoreCase);
+            if (isQuadrant)
+            {
+                if (config.BoardHalfWidth < 2 || config.BoardHalfHeight < 2)
+                {
+                    return false;
+                }
+            }
+            else if (ship.Length > config.BoardHalfWidth && ship.Length > config.BoardHalfHeight)
             {
                 return false;
             }
 
-            totalShipTiles += ship.Length * ship.Amount;
+            int tilesPerShip = isQuadrant ? 4 : ship.Length;
+            totalShipTiles += tilesPerShip * ship.Amount;
         }
 
         int boardHalfCapacity = config.BoardHalfWidth * config.BoardHalfHeight;
