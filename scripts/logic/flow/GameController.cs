@@ -156,12 +156,27 @@ public class GameController
             return null;
         }
 
+        MultiAttackOutcome? specialAbilityOutcome = AttackManager.ExecuteQuadrantSunkSpecialAbility(
+            BoardSide.Player,
+            outcome.HitShip,
+            outcome.IsNewlySunk);
+
         bool isOpponentDefeated = VictoryChecker.GetWinner(Game) == BoardSide.Player;
-        return FlowManager.TurnManager.ProcessAttackResult(
+        TurnTransitionResult transition = FlowManager.TurnManager.ProcessAttackResult(
             Game,
             BoardSide.Player,
             outcome,
             isOpponentDefeated);
+
+        return new TurnTransitionResult(
+            transition.Attacker,
+            transition.Outcome,
+            transition.GrantsExtraTurn,
+            transition.RoundAdvanced,
+            transition.IsMatchFinished,
+            transition.NextAttacker,
+            transition.CurrentRound,
+            specialAbilityOutcome);
     }
 
     /// <summary>
@@ -182,12 +197,40 @@ public class GameController
 
         AiKnowledge.RecordAttackOutcome(outcome);
 
+        MultiAttackOutcome? specialAbilityOutcome = AttackManager.ExecuteQuadrantSunkSpecialAbility(
+            BoardSide.Opponent,
+            outcome.HitShip,
+            outcome.IsNewlySunk);
+
+        if (specialAbilityOutcome != null)
+        {
+            foreach (AttackOutcome tileOutcome in specialAbilityOutcome.TileOutcomes)
+            {
+                AiKnowledge.RecordAttack(
+                    tileOutcome.TargetTile.X,
+                    tileOutcome.TargetTile.Y,
+                    tileOutcome.IsHit,
+                    tileOutcome.IsNewlySunk,
+                    tileOutcome.IsNewlySunk ? tileOutcome.HitShip?.Type : null);
+            }
+        }
+
         bool isPlayerDefeated = VictoryChecker.GetWinner(Game) == BoardSide.Opponent;
-        return FlowManager.TurnManager.ProcessAttackResult(
+        TurnTransitionResult transition = FlowManager.TurnManager.ProcessAttackResult(
             Game,
             BoardSide.Opponent,
             outcome,
             isPlayerDefeated);
+
+        return new TurnTransitionResult(
+            transition.Attacker,
+            transition.Outcome,
+            transition.GrantsExtraTurn,
+            transition.RoundAdvanced,
+            transition.IsMatchFinished,
+            transition.NextAttacker,
+            transition.CurrentRound,
+            specialAbilityOutcome);
     }
 
     /// <summary>
