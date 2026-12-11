@@ -9,12 +9,7 @@ public class PlacementTests
 {
     private static Ship CreateShip(string name, int length)
     {
-        ShipType type = ShipType.FromConfig(new ShipConfig
-        {
-            Name = name,
-            Length = length,
-            Amount = 1
-        });
+        ShipType type = ShipType.FromConfig(new ShipConfig { Name = name, Length = length, Amount = 1 });
         return new Ship(type);
     }
 
@@ -69,5 +64,30 @@ public class PlacementTests
         Assert.False(overlappingPlaced);
         Assert.False(secondShip.IsPlaced);
         Assert.False(half.GetTile(2, 1).IsOccupied);
+    }
+
+    [Fact]
+    public void TryPlaceShip_QuadrantShip2x2_PlacesFourTilesAndRejectsBoundaryOrOverlap()
+    {
+        // Arrange
+        BoardHalf half = new(BoardSide.Player, width: 10, height: 5);
+        Ship quadrant = CreateShip("Quadrant", length: 2);
+
+        // Act & Assert: out-of-bounds on right or bottom edge (2x2 at x=9 or y=4 exceeds 10x5)
+        Assert.False(PlacementValidator.TryPlaceShip(half, quadrant, startX: 9, startY: 1, Orientation.Horizontal));
+        Assert.False(PlacementValidator.TryPlaceShip(half, quadrant, startX: 1, startY: 4, Orientation.Vertical));
+
+        // Act & Assert: valid 2x2 placement at (3, 1) occupies (3,1), (4,1), (3,2), (4,2)
+        Assert.True(PlacementValidator.TryPlaceShip(half, quadrant, startX: 3, startY: 1, Orientation.Horizontal));
+        Assert.True(quadrant.IsPlaced);
+        Assert.Equal(4, quadrant.OccupiedTiles.Count);
+        Assert.True(half.GetTile(3, 1).IsOccupied);
+        Assert.True(half.GetTile(4, 1).IsOccupied);
+        Assert.True(half.GetTile(3, 2).IsOccupied);
+        Assert.True(half.GetTile(4, 2).IsOccupied);
+
+        // Act & Assert: another ship overlapping bottom-right tile (4, 2) is rejected
+        Ship frigate = CreateShip("Fregatte", length: 2);
+        Assert.False(PlacementValidator.TryPlaceShip(half, frigate, startX: 4, startY: 2, Orientation.Horizontal));
     }
 }

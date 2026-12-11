@@ -133,9 +133,9 @@ theme_override_font_sizes/font_size = 25
 [node name="FleetOverview" type="PanelContainer" parent="." unique_id=231352125]
 layout_mode = 0
 offset_left = 1430.0
-offset_top = 175.0
+offset_top = 145.0
 offset_right = 1880.0
-offset_bottom = 1015.0
+offset_bottom = 1050.0
 theme_override_styles/panel = SubResource("StyleBoxEmpty_ph4e5")
 script = ExtResource("7_k88dh")
 
