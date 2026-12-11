@@ -1,15 +1,11 @@
 Freckle Face Font by Astigmatic (Unmodified)
-	Link: https://fonts.google.com/specimen/FrAstigmaticeckle+Face
-	License: Apache 2.0: http://www.apache.org/licenses/
+	Link: https://fonts.google.com/specimen/Freckle+Face
+	License: SIL Open Font License 1.1 (see assets/fonts/Freckle_Face/OFL.txt)
 
 Cartoon Wood Background Vectors by Vecteezy
 	Link: https://www.vecteezy.com/free-vector/cartoon-wood-background
-	License: 
 
 2D assets by Kenney:
 	Link: https://kenney.nl/assets/pirate-pack
-	License: Creatice Commons CC0: https://creativecommons.org/publicdomain/zero/1.0/
-
-Pirate Pack by Kenney (https://kenney.nl/assets/pirate-pack)
-License: CC0 1.0 Universal (Public Domain)
-Used files in assets/textures/{ships,effects,tiles}/
+	License: Creative Commons CC0 1.0 Universal (Public Domain): https://creativecommons.org/publicdomain/zero/1.0/
+	Used files in assets/textures/{ships,effects,tiles}/

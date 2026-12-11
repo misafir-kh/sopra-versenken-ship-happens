@@ -169,7 +169,6 @@ public class PlacementManager
             for (int y = 0; y < Half.Height; y++)
             {
                 candidates.Add((x, y, Orientation.Horizontal));
-                if (!ship.Type.IsQuadrant)
                 {
                     candidates.Add((x, y, Orientation.Vertical));
                 }
@@ -218,7 +217,7 @@ public class PlacementManager
         }
     }
 
-/// <summary>
+    /// <summary>
     /// Restores the placement confirmation flag when loading a saved match.
     /// </summary>
     /// <param name="isConfirmed"><c>true</c> if the fleet placement was already confirmed.</param>
