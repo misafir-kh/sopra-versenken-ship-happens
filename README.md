@@ -1,93 +1,114 @@
-# kheder-misafir
+# Sopra Versenken – Ship Happens
 
+A single-player tactical naval strategy game (*Battleship* with turn-based combat, bonus turns on hits, configurable fleets, WebSocket lightning events, a $2 \times 2$ quadrant ship with a special ability, JSON save/load slots, and a Hunt-and-Target AI), developed in **Godot Engine 4.7 (.NET)** and **C# (.NET 8)** as part of the Software Engineering individual project (WiSe 2026/2027) at Ulm University.
 
+---
 
-## Getting started
+## Purpose & Motivation
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+This project implements a modular, testable desktop game based on formal requirements engineering and UML architecture modeling. It separates domain models, game rules, network/persistence services, AI decision-making, and Godot UI presentation so that core mechanics can be verified independently through automated unit tests.
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+### Key Features
+- **Configurable Board & Fleet:** Board dimensions ($x \times y$ per half, $x \times 2y$ total), ship types/quantities, and lightning event settings are loaded from `config.json` with automatic validation and fallback defaults.
+- **Interactive Placement Phase:** Place, rotate ($90^\circ$), reposition, randomize, or reset ships on the player's half with live validity previews while the AI places its fleet hidden behind fog.
+- **$2 \times 2$ Quadrant Ship & Special Ability:** Supports $2 \times 2$ quadrant ships in addition to linear ships; completely sinking a quadrant ship automatically triggers an attack on the up to four outer diagonal corner tiles on the opposing board half.
+- **Turn-Based Attack Phase:** Players and AI alternate attacks; hitting a ship grants consecutive bonus turns until a shot misses or all enemy ships are sunk.
+- **WebSocket Lightning Events:** Starting from the configured start round, the client queries the lightning server at the beginning of each round for both participants, executing 5-tile orthogonal area strikes on `LIGHTNING_STRUCK` and continuing gracefully if the server is unreachable.
+- **Hunt-and-Target AI:** Probability-density hunting combined with adjacent/directional target tracking without accessing hidden board information.
+- **Save & Load System (3 Slots):** Save, load, overwrite (with confirmation dialog), or delete matches across three persistent JSON save slots including board preview thumbnails.
+- **In-Game Help & Match Summary:** Accessible help overlay explaining rules and controls, plus post-match statistics (including lightning strikes) on the result screen.
 
-## Add your files
+---
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+## Documentation
 
+Architectural diagrams (state, activity, and class diagrams) and design descriptions are documented in the project's **GitLab Wiki** (`Home` and linked subpages).
+
+---
+
+## Prerequisites & Installation
+
+- **Godot Engine 4.7 (.NET Edition)**
+- **.NET SDK 8.0** (or newer)
+
+### Build & Run
+1. Clone the repository and enter the project directory:
+   ```bash
+   git clone https://gitlab.uni-ulm.de/softwaregrundprojekt/2026-2027/einzelprojekt/tutorium-esad/kheder-misafir/kheder-misafir.git
+   cd kheder-misafir
+   ```
+2. Build the C# solution:
+   ```bash
+   dotnet build
+   ```
+3. Launch the game:
+   - **Via Godot Editor:** Open `project.godot` in Godot 4.7 (.NET) and press **F5**.
+
+---
+
+## Configuration (`config.json`)
+
+At startup, `ConfigManager` reads `config.json` from the project root directory to configure the WebSocket server URL, board half dimensions (`x`, `y`), lightning event settings (`enabled`, `startRound`), and ship definitions (including $2 \times 2$ `Quadrant` ships). If `config.json` is missing or contains invalid values, the application automatically falls back to a valid default configuration.
+
+---
+
+## Running Automated Unit Tests
+
+Automated unit tests are located in the separate xUnit test project `tests/SopraVersenken.Tests/` and cover configuration loading (`ConfigManagerTests`), ship placement rules (`PlacementTests`), attack resolution and sinking (`AttackManagerTests`), the $2 \times 2$ quadrant ship and its diagonal special ability (`QuadrantShipTests`), WebSocket lightning events (`LightningEventTests`), JSON save/load slots (`SaveManagerTests`), turn flow and AI targeting (`GameFlowAndAiTests`), and victory detection (`VictoryCheckerTests`).
+
+Run all tests from the repository root:
+```bash
+dotnet test
 ```
-cd existing_repo
-git remote add origin https://gitlab.uni-ulm.de/softwaregrundprojekt/2026-2027/einzelprojekt/tutorium-esad/kheder-misafir/kheder-misafir.git
-git branch -M main
-git push -uf origin main
+
+---
+
+## Project Structure
+
+```text
+kheder-misafir/
+├── project.godot                  # Godot 4.7 (.NET) project configuration
+├── Template.csproj / Template.sln # C#/.NET project and solution files
+├── config.json                    # External JSON game configuration
+├── assets/
+│   ├── fonts/Freckle_Face/        # Freckle Face font and OFL.txt license
+│   ├── licenses.txt               # Asset licensing overview
+│   └── textures/                  # Backgrounds, water tiles, ship sprites, and hit/miss/explosion effects
+├── scenes/
+│   ├── Startscreen.tscn           # Main menu (New Game, Load Game, Help, Exit)
+│   ├── SaveSlotsMenu.tscn         # 3-slot save/load/delete dialog with preview thumbnails
+│   ├── Gamescreen.tscn            # Main gameplay screen with both board halves and HUDs
+│   ├── HelpScreen.tscn            # Overlay displaying game rules and controls
+│   └── ResultScreen.tscn          # Post-match statistics and winner screen
+├── scripts/
+│   ├── config/                    # JSON configuration loading and validation
+│   ├── model/                     # Domain model
+│   │   ├── board/                 # Board, board halves, sides, and tiles
+│   │   ├── fleet/                 # Ships (linear & 2x2 quadrant), ship types, orientations, and fleets
+│   │   ├── combat/                # Regular, lightning, and special-ability attack & outcome models
+│   │   ├── events/                # Lightning event and round execution result models
+│   │   └── core/                  # Central match state and game phases
+│   ├── logic/                     # Game rules and AI
+│   │   ├── placement/             # Ship placement validation and management
+│   │   ├── combat/                # Attack execution, multi-tile effects, and victory evaluation
+│   │   ├── flow/                  # Round, turn, phase, and match controllers
+│   │   └── ai/                    # AI knowledge state and Hunt-and-Target strategy
+│   ├── network/                   # WebSocket client, JSON request/response schemas, and lightning service
+│   ├── persistence/               # 3-slot JSON save/load/delete manager and snapshot DTOs
+│   └── ui/                        # Godot UI scripts for screens, HUD panels, dialogs, and buttons
+└── tests/
+    └── SopraVersenken.Tests/      # Automated xUnit test suite
 ```
 
-## Integrate with your tools
+---
 
-* [Set up project integrations](https://gitlab.uni-ulm.de/softwaregrundprojekt/2026-2027/einzelprojekt/tutorium-esad/kheder-misafir/kheder-misafir/-/settings/integrations)
+## Author & Credits
 
-## Collaborate with your team
+- **Author:** Misafir Kheder (Software Engineering Individual Project, Ulm University)
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+---
 
-## Test and Deploy
+## Licenses & External Resources
 
-Use the built-in continuous integration in GitLab.
-
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+- **Font – *Freckle Face*** (`assets/fonts/Freckle_Face/FreckleFace-Regular.ttf`): Licensed under the **SIL Open Font License, Version 1.1** (see `assets/fonts/Freckle_Face/OFL.txt`).
+- **Textures & Sprites** (`assets/textures/`): Custom visual assets created for this project (see `assets/licenses.txt`).

@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://b7up1kvrju6mk" path="res://scripts/ui/Gamescreen.cs" id="1_mimqk"]
 [ext_resource type="Texture2D" uid="uid://clboqv1l4t8yc" path="res://assets/textures/background_game.png" id="1_x6pp6"]
 [ext_resource type="FontFile" uid="uid://py3nvfrgvqsw" path="res://assets/fonts/Freckle_Face/FreckleFace-Regular.ttf" id="2_mbsww"]
-[ext_resource type="Script" uid="uid://dripomx316hdg" path="res://scripts/SceneChanger.gd" id="3_mbsww"]
+[ext_resource type="Script" uid="uid://bl5k7ry3oemlp" path="res://scripts/ui/SceneChanger.cs" id="4_k88dh"]
 [ext_resource type="Script" uid="uid://ui8tlcd0jhgb" path="res://scripts/ui/HelpButton.cs" id="5_help"]
 [ext_resource type="Script" uid="uid://vj1guu8lv630" path="res://scripts/ui/FleetOverview.cs" id="7_k88dh"]
 [ext_resource type="Script" uid="uid://xb7cjxcfusw2" path="res://scripts/ui/GameStatusHud.cs" id="7_ph4e5"]
@@ -37,10 +37,10 @@ offset_bottom = 126.0
 theme_override_fonts/font = ExtResource("2_mbsww")
 theme_override_font_sizes/font_size = 40
 text = "Quit"
-script = ExtResource("3_mbsww")
-target_scene = "uid://p3pc6sawqu1s"
+script = ExtResource("4_k88dh")
+TargetScene = "uid://p3pc6sawqu1s"
 
-[node name="ButtonSave" type="Button" parent="TextureRect"]
+[node name="ButtonSave" type="Button" parent="TextureRect" unique_id=1297482318]
 layout_mode = 1
 offset_left = 1430.0
 offset_top = 32.0
@@ -98,44 +98,44 @@ theme_override_constants/separation = 10
 layout_mode = 2
 theme_override_constants/outline_size = 4
 theme_override_fonts/font = ExtResource("2_mbsww")
-theme_override_font_sizes/font_size = 25
+theme_override_font_sizes/font_size = 29
 
 [node name="PhaseLabel" type="Label" parent="GameStatusHud/StatusList" unique_id=1701951250]
 layout_mode = 2
 theme_override_constants/outline_size = 4
 theme_override_fonts/font = ExtResource("2_mbsww")
-theme_override_font_sizes/font_size = 25
+theme_override_font_sizes/font_size = 29
 
 [node name="RoundLabel" type="Label" parent="GameStatusHud/StatusList" unique_id=1367864348]
 layout_mode = 2
 theme_override_constants/outline_size = 4
 theme_override_fonts/font = ExtResource("2_mbsww")
-theme_override_font_sizes/font_size = 25
+theme_override_font_sizes/font_size = 29
 
 [node name="TurnLabel" type="Label" parent="GameStatusHud/StatusList" unique_id=1425930197]
 layout_mode = 2
 theme_override_constants/outline_size = 4
 theme_override_fonts/font = ExtResource("2_mbsww")
-theme_override_font_sizes/font_size = 25
+theme_override_font_sizes/font_size = 29
 
 [node name="PlayerSunkLabel" type="Label" parent="GameStatusHud/StatusList" unique_id=1687254850]
 layout_mode = 2
 theme_override_constants/outline_size = 4
 theme_override_fonts/font = ExtResource("2_mbsww")
-theme_override_font_sizes/font_size = 25
+theme_override_font_sizes/font_size = 29
 
 [node name="AiSunkLabel" type="Label" parent="GameStatusHud/StatusList" unique_id=989491234]
 layout_mode = 2
 theme_override_constants/outline_size = 4
 theme_override_fonts/font = ExtResource("2_mbsww")
-theme_override_font_sizes/font_size = 25
+theme_override_font_sizes/font_size = 29
 
 [node name="FleetOverview" type="PanelContainer" parent="." unique_id=231352125]
 layout_mode = 0
 offset_left = 1430.0
-offset_top = 175.0
+offset_top = 145.0
 offset_right = 1880.0
-offset_bottom = 1015.0
+offset_bottom = 1050.0
 theme_override_styles/panel = SubResource("StyleBoxEmpty_ph4e5")
 script = ExtResource("7_k88dh")
 

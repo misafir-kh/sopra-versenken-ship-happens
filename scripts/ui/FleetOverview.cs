@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using SopraVersenken.Model;
+using Orientation = SopraVersenken.Model.Orientation;
 
 namespace SopraVersenken.UI;
 
@@ -24,7 +25,7 @@ public partial class FleetOverview : PanelContainer
     private const string ShipQuadrantTexturePath = "res://assets/textures/ships/ship_quadrant.png";
     private const string ShipQuadrantSunkTexturePath = "res://assets/textures/ships/ship_quadrant_sunk.png";
 
-    private const float TilePreviewSize = 44f;
+    private const float TilePreviewSize = 30f;
 
     private Label? _titleLabel;
     private Label? _subtitleLabel;
@@ -71,7 +72,7 @@ public partial class FleetOverview : PanelContainer
 
         StyleBoxEmpty emptyStyle = new();
         AddThemeStyleboxOverride("panel", emptyStyle);
-        CustomMinimumSize = new Vector2(360f, 0f);
+        CustomMinimumSize = new Vector2(400f, 0f);
 
         VBoxContainer? listRoot = FindChild("OverviewList", recursive: true, owned: false) as VBoxContainer;
         if (listRoot == null)
@@ -79,7 +80,9 @@ public partial class FleetOverview : PanelContainer
             listRoot = new VBoxContainer { Name = "OverviewList" };
             AddChild(listRoot);
         }
-        listRoot.AddThemeConstantOverride("separation", 8);
+        listRoot.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        listRoot.SizeFlagsVertical = SizeFlags.ExpandFill;
+        listRoot.AddThemeConstantOverride("separation", 6);
 
         _titleLabel = FindChild("TitleLabel", recursive: true, owned: false) as Label;
         if (_titleLabel == null)
@@ -88,7 +91,7 @@ public partial class FleetOverview : PanelContainer
             listRoot.AddChild(_titleLabel);
         }
         _titleLabel.Text = "Fleet Overview";
-        StyleLabel(_titleLabel, 30, new Color(0.96f, 0.82f, 0.38f));
+        StyleLabel(_titleLabel, 28, new Color(0.96f, 0.82f, 0.38f));
 
         _subtitleLabel = FindChild("ModeSubtitleLabel", recursive: true, owned: false) as Label;
         if (_subtitleLabel == null)
@@ -96,7 +99,7 @@ public partial class FleetOverview : PanelContainer
             _subtitleLabel = new Label { Name = "ModeSubtitleLabel" };
             listRoot.AddChild(_subtitleLabel);
         }
-        StyleLabel(_subtitleLabel, 22, new Color(1.0f, 0.86f, 0.45f));
+        StyleLabel(_subtitleLabel, 20, new Color(1.0f, 0.86f, 0.45f));
 
         _shipsContainer = FindChild("ShipsContainer", recursive: true, owned: false) as VBoxContainer;
         if (_shipsContainer == null)
@@ -104,7 +107,30 @@ public partial class FleetOverview : PanelContainer
             _shipsContainer = new VBoxContainer { Name = "ShipsContainer" };
             listRoot.AddChild(_shipsContainer);
         }
-        _shipsContainer.AddThemeConstantOverride("separation", 12);
+        _shipsContainer.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _shipsContainer.AddThemeConstantOverride("separation", 6);
+
+        ScrollContainer shipsScroll = new()
+        {
+            Name = "ShipsScrollContainer",
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            SizeFlagsVertical = SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+        };
+
+        if (_shipsContainer.GetParent() == listRoot)
+        {
+            int insertIndex = _shipsContainer.GetIndex();
+            listRoot.RemoveChild(_shipsContainer);
+            listRoot.AddChild(shipsScroll);
+            listRoot.MoveChild(shipsScroll, insertIndex);
+        }
+        else
+        {
+            listRoot.AddChild(shipsScroll);
+        }
+
+        shipsScroll.AddChild(_shipsContainer);
 
         CreatePlacementControls(listRoot);
     }
@@ -128,7 +154,7 @@ public partial class FleetOverview : PanelContainer
         _placementButtonsRow.AddChild(_resetButton);
 
         _confirmButton = CreateActionButton("Confirm Placement");
-        _confirmButton.CustomMinimumSize = new Vector2(0f, 48f);
+        _confirmButton.CustomMinimumSize = new Vector2(0f, 42f);
         _confirmButton.Disabled = true;
         _confirmButton.Pressed += () => ConfirmRequested?.Invoke();
         listRoot.AddChild(_confirmButton);
@@ -139,7 +165,7 @@ public partial class FleetOverview : PanelContainer
         Button button = new()
         {
             Text = text,
-            CustomMinimumSize = new Vector2(150f, 44f),
+            CustomMinimumSize = new Vector2(120f, 40f),
             SizeFlagsHorizontal = SizeFlags.ExpandFill
         };
 
@@ -274,12 +300,12 @@ public partial class FleetOverview : PanelContainer
 
         ClearEntries();
 
-        _shipsContainer?.AddChild(CreateLabel("Enemy Fleet (Your Targets):", 20, new Color(1.0f, 0.75f, 0.45f)));
+        _shipsContainer?.AddChild(CreateLabel("Enemy Fleet (Your Targets):", 18, new Color(1.0f, 0.75f, 0.45f)));
         AddFleetGroups(opponentFleet);
 
         MarginContainer spacer = new();
-        spacer.AddThemeConstantOverride("margin_top", 8);
-        spacer.AddChild(CreateLabel("Your Fleet (AI Targets):", 20, new Color(0.60f, 0.88f, 1.0f)));
+        spacer.AddThemeConstantOverride("margin_top", 4);
+        spacer.AddChild(CreateLabel("Your Fleet (AI Targets):", 18, new Color(0.60f, 0.88f, 1.0f)));
         _shipsContainer?.AddChild(spacer);
 
         AddFleetGroups(playerFleet);
@@ -334,9 +360,9 @@ public partial class FleetOverview : PanelContainer
             CornerRadiusBottomLeft = 6,
             CornerRadiusBottomRight = 6,
             ContentMarginLeft = selectableShip != null ? 8 : 0,
-            ContentMarginTop = selectableShip != null ? 6 : 0,
+            ContentMarginTop = selectableShip != null ? 4 : 0,
             ContentMarginRight = selectableShip != null ? 8 : 0,
-            ContentMarginBottom = selectableShip != null ? 6 : 0
+            ContentMarginBottom = selectableShip != null ? 4 : 0
         };
         card.AddThemeStyleboxOverride("panel", cardStyle);
 
@@ -353,10 +379,10 @@ public partial class FleetOverview : PanelContainer
         }
 
         VBoxContainer row = new() { MouseFilter = MouseFilterEnum.Ignore };
-        row.AddThemeConstantOverride("separation", 4);
+        row.AddThemeConstantOverride("separation", 2);
 
         Color textColor = allSunk ? new Color(0.68f, 0.72f, 0.76f) : Colors.White;
-        row.AddChild(CreateLabel($"{remainingCount}x {type.Name} ({sizeLabel}){statusText}", 19, textColor));
+        row.AddChild(CreateLabel($"{remainingCount}x {type.Name} ({sizeLabel}){statusText}", 17, textColor));
 
         int cols = type.IsQuadrant ? 2 : type.Length;
         int rows = type.IsQuadrant ? 2 : 1;
@@ -378,8 +404,14 @@ public partial class FleetOverview : PanelContainer
             MouseFilter = MouseFilterEnum.Ignore
         };
 
-        // Rotate multi-tile linear ship sprites horizontally to match tile proportions
-        if (!type.IsQuadrant && type.Length > 1)
+        if (type.IsQuadrant && isSelected && selectableShip != null)
+        {
+            icon.Size = new Vector2(width, height);
+            icon.PivotOffset = new Vector2(width / 2f, height / 2f);
+            icon.Position = Vector2.Zero;
+            icon.RotationDegrees = selectableShip.Orientation == Orientation.Vertical ? 90f : 0f;
+        }
+        else if (!type.IsQuadrant && type.Length > 1)
         {
             icon.Size = new Vector2(height, width);
             icon.PivotOffset = new Vector2(height / 2f, width / 2f);

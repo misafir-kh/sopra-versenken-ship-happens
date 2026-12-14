@@ -3,6 +3,7 @@ using System.Linq;
 using Godot;
 using SopraVersenken.Logic;
 using SopraVersenken.Model;
+using SopraVersenken.Persistence;
 
 namespace SopraVersenken.UI;
 
@@ -13,6 +14,7 @@ namespace SopraVersenken.UI;
 public partial class ResultScreen : Control
 {
     private const string StartScreenScenePath = "res://scenes/Startscreen.tscn";
+    private const string SaveSlotsScenePath = "res://scenes/SaveSlotsMenu.tscn";
 
     private static GameController? _pendingController;
 
@@ -28,12 +30,18 @@ public partial class ResultScreen : Control
     private Button? _saveGameButton;
     private Button? _returnStartButton;
 
+    private readonly SaveManager _saveManager = new();
     private GameController? _gameController;
+    private CanvasLayer? _saveSlotsLayer;
+    private SaveSlotsMenu? _activeSaveSlotsMenu;
+    private byte[]? _pendingSavePreviewBytes;
 
     public event Action<GameController?>? SaveGameRequested;
     public event Action? ReturnToStartRequested;
 
     public GameController? Controller => _gameController;
+    public SaveSlotsMenu? ActiveSaveSlotsMenu => _activeSaveSlotsMenu;
+    public bool IsSaveSlotsVisible => _saveSlotsLayer != null && IsInstanceValid(_saveSlotsLayer);
 
     public static void SetPendingController(GameController controller)
     {
@@ -160,10 +168,106 @@ public partial class ResultScreen : Control
     private void OnSaveGameButtonPressed()
     {
         SaveGameRequested?.Invoke(_gameController);
+        ShowSaveSlotsMenu();
+    }
+
+    public void ShowSaveSlotsMenu()
+    {
+        if (IsSaveSlotsVisible)
+        {
+            _activeSaveSlotsMenu?.RefreshSlots();
+            return;
+        }
+
+        _pendingSavePreviewBytes = CaptureViewportPreviewPng();
+
+        PackedScene? saveSlotsScene = GD.Load<PackedScene>(SaveSlotsScenePath);
+        if (saveSlotsScene == null)
+        {
+            GD.PushError($"ResultScreen: Failed to load '{SaveSlotsScenePath}'.");
+            return;
+        }
+
+        SaveSlotsMenu menu = saveSlotsScene.Instantiate<SaveSlotsMenu>();
+        menu.ConfigureForSave();
+        menu.SaveSlotRequested += slotNumber => HandleSaveSlotSelected(menu, slotNumber);
+        menu.Closed += HideSaveSlotsMenu;
+
+        CanvasLayer overlayLayer = new()
+        {
+            Name = "SaveSlotsOverlayLayer",
+            Layer = 5
+        };
+
+        overlayLayer.AddChild(menu);
+        AddChild(overlayLayer);
+
+        _saveSlotsLayer = overlayLayer;
+        _activeSaveSlotsMenu = menu;
+    }
+
+    public void HideSaveSlotsMenu()
+    {
+        if (_saveSlotsLayer != null && IsInstanceValid(_saveSlotsLayer))
+        {
+            _saveSlotsLayer.QueueFree();
+        }
+
+        _saveSlotsLayer = null;
+        _activeSaveSlotsMenu = null;
+        _pendingSavePreviewBytes = null;
+    }
+
+    private void HandleSaveSlotSelected(SaveSlotsMenu menu, int slotNumber)
+    {
+        Game? game = _gameController?.Game;
+        if (game == null)
+        {
+            menu.ShowStatusFeedback("No finished match data available to save.", isError: true);
+            return;
+        }
+
+        try
+        {
+            _saveManager.SaveGame(
+                slotNumber,
+                game,
+                playerPlacementConfirmed: true,
+                aiPlacementConfirmed: true,
+                previewPngBytes: _pendingSavePreviewBytes);
+
+            menu.RefreshSlots();
+            string relativePath = SaveManager.GetRelativeSlotPath(slotNumber);
+            menu.ShowStatusFeedback($"Finished match saved to Slot {slotNumber} ({relativePath})!");
+        }
+        catch (Exception ex)
+        {
+            menu.ShowStatusFeedback($"Failed to save match: {ex.Message}", isError: true);
+        }
+    }
+
+    private byte[]? CaptureViewportPreviewPng()
+    {
+        try
+        {
+            Image? image = GetViewport()?.GetTexture()?.GetImage();
+            if (image == null || image.IsEmpty())
+            {
+                return null;
+            }
+
+            image.Resize(480, 270, Image.Interpolation.Bilinear);
+            return image.SavePngToBuffer();
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private void OnReturnToStartButtonPressed()
     {
+        HideSaveSlotsMenu();
         _pendingController = null;
         ReturnToStartRequested?.Invoke();
         GetTree().ChangeSceneToFile(StartScreenScenePath);
